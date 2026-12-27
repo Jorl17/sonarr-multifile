@@ -116,12 +116,16 @@ if [ "$mode" = "" ]; then
         grep -qE "^Test of ours: $class\.[^ ]+ Passed" "$log" || echo "$class"
     done)
     [ -z "$missing" ] || fail "No test passed in these classes of ours:" "$missing"
-    # The test with new seeds runs only when someone sets a number of seeds.
+    # The test with new seeds runs only when someone sets a number of seeds. The
+    # one with a real reflink runs only on a disk that supports reflinks. The other
+    # tests of its class run on every disk.
     skipped=$(grep -E '^Test of ours: .* (Skipped|Inconclusive)$' "$log" \
-        | grep -vF 'RandomSequenceFixture.should_never_lose_a_kept_file_with_new_seeds ' | sort -u) || skipped=
+        | grep -vF -e 'RandomSequenceFixture.should_never_lose_a_kept_file_with_new_seeds ' \
+            -e 'ReflinkDiskFixture.should_copy_with_a_reflink_on_a_disk_that_supports_it ' | sort -u) || skipped=
     [ -z "$skipped" ] || fail "These tests of ours were skipped, for example because something they need is missing:" "$skipped"
 fi
 our_tests=$(grep -cE '^Test of ours: .* Passed' "$log") || our_tests=0
 
 add_summary "### Unit tests" "" '```text' "$(grep '^Passed!' "$log")" "Passed tests of ours, included in the last three lines: $our_tests" \
+    "$(grep '^Test of ours: ReflinkDiskFixture.* Skipped$' "$log" || true)" \
     "$(grep '^Test without a result: ' "$log" | grep -vF '.Windows.' || true)" '```'
