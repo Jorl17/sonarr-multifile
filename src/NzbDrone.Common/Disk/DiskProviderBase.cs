@@ -7,6 +7,7 @@ using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation;
+using NzbDrone.Common.Multifile;
 
 namespace NzbDrone.Common.Disk
 {
@@ -316,9 +317,16 @@ namespace NzbDrone.Common.Disk
         {
             Ensure.That(path, () => path).IsValidPath(PathValidationType.CurrentOs);
 
-            var files = GetFiles(path, recursive);
+            // With a separator at the end, the path of a link leads to its target.
+            path = Path.TrimEndingDirectorySeparator(path);
 
-            files.ToList().ForEach(RemoveReadOnly);
+            if (FolderLinks.IsLink(path))
+            {
+                Directory.Delete(path);
+                return;
+            }
+
+            FolderLinks.WithoutLinks(path, GetFiles(path, recursive)).ToList().ForEach(RemoveReadOnly);
 
             Directory.Delete(path, recursive);
         }
@@ -527,6 +535,11 @@ namespace NzbDrone.Common.Disk
             // Depth first search for empty subdirectories
             foreach (var subdir in Directory.EnumerateDirectories(path))
             {
+                if (FolderLinks.IsLink(subdir))
+                {
+                    continue;
+                }
+
                 RemoveEmptySubfolders(subdir);
 
                 if (Directory.EnumerateFileSystemEntries(subdir).Empty())

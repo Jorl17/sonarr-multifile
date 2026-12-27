@@ -13,6 +13,7 @@ using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
 using NzbDrone.Core.MetadataSource;
+using NzbDrone.Core.Multifile.Episodes;
 using NzbDrone.Core.Tv.Commands;
 using NzbDrone.Core.Tv.Events;
 
@@ -28,6 +29,7 @@ namespace NzbDrone.Core.Tv
         private readonly ICheckIfSeriesShouldBeRefreshed _checkIfSeriesShouldBeRefreshed;
         private readonly IConfigService _configService;
         private readonly IAutoTaggingService _autoTaggingService;
+        private readonly ISeriesFolderMoves _seriesFolderMoves;
         private readonly Logger _logger;
 
         public RefreshSeriesService(IProvideSeriesInfo seriesInfo,
@@ -38,6 +40,7 @@ namespace NzbDrone.Core.Tv
                                     ICheckIfSeriesShouldBeRefreshed checkIfSeriesShouldBeRefreshed,
                                     IConfigService configService,
                                     IAutoTaggingService autoTaggingService,
+                                    ISeriesFolderMoves seriesFolderMoves,
                                     Logger logger)
         {
             _seriesInfo = seriesInfo;
@@ -48,6 +51,7 @@ namespace NzbDrone.Core.Tv
             _checkIfSeriesShouldBeRefreshed = checkIfSeriesShouldBeRefreshed;
             _configService = configService;
             _autoTaggingService = autoTaggingService;
+            _seriesFolderMoves = seriesFolderMoves;
             _logger = logger;
         }
 
@@ -113,6 +117,8 @@ namespace NzbDrone.Core.Tv
             series.Genres = seriesInfo.Genres;
             series.Certification = seriesInfo.Certification;
 
+            var loadedPath = series.Path;
+
             try
             {
                 series.Path = new DirectoryInfo(series.Path).FullName;
@@ -122,6 +128,8 @@ namespace NzbDrone.Core.Tv
             {
                 _logger.Warn(e, "Couldn't update series path for " + series.Path);
             }
+
+            _seriesFolderMoves.SaveSpelling(series, loadedPath);
 
             series.Seasons = UpdateSeasons(series, seriesInfo);
 

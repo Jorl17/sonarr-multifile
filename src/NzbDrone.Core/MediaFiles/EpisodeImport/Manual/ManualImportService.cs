@@ -13,6 +13,8 @@ using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles.EpisodeImport.Aggregation;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Multifile.Episodes;
+using NzbDrone.Core.Multifile.Files;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
@@ -483,6 +485,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Manual
 
             var imported = new List<ImportResult>();
             var importedTrackedDownload = new List<ManuallyImportedFile>();
+            var manualImportBatch = new ManualImportBatch();
 
             for (var i = 0; i < message.Files.Count; i++)
             {
@@ -508,7 +511,8 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Manual
                     IndexerFlags = (IndexerFlags)file.IndexerFlags,
                     ReleaseType = file.ReleaseType,
                     Series = series,
-                    Size = 0
+                    Size = 0,
+                    ManualImportBatch = manualImportBatch
                 };
 
                 if (file.DownloadId.IsNotNullOrWhiteSpace())
@@ -594,7 +598,8 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport.Manual
                 {
                     if (_downloadedEpisodesImportService.ShouldDeleteFolder(
                             new DirectoryInfo(outputPath), importedSeries) &&
-                        trackedDownload.DownloadItem.CanMoveFiles)
+                        trackedDownload.DownloadItem.CanMoveFiles &&
+                        DownloadFolders.HasOnlySamples(outputPath, groupedTrackedDownload.Select(c => c.ImportResult)))
                     {
                         _diskProvider.DeleteFolder(outputPath, true);
                     }

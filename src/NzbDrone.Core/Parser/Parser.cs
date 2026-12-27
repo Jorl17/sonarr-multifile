@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Common.Instrumentation;
+using NzbDrone.Core.Multifile.Decisions;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Tv;
 
@@ -908,7 +909,7 @@ namespace NzbDrone.Core.Parser
         public static string ParseReleaseGroup(string title)
         {
             title = title.Trim();
-            title = RemoveFileExtension(title);
+            title = FreeName.RemoveNumber(RemoveFileExtension(title));
             foreach (var replace in PreSubstitutionRegex)
             {
                 if (replace.TryReplace(ref title))

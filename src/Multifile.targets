@@ -1,0 +1,21 @@
+<!-- Compile the files of the submodule Multifile.Shared into the project. -->
+<Project InitialTargets="CheckMultifileShared">
+  <PropertyGroup>
+    <MultifileSharedFolder>$(MSBuildThisFileDirectory)Multifile.Shared/</MultifileSharedFolder>
+    <MultifileSharedPart Condition="'$(MSBuildProjectName)' == 'Sonarr.Core'">Source</MultifileSharedPart>
+    <MultifileSharedPart Condition="'$(MSBuildProjectName)' == 'Sonarr.Core.Test'">Tests</MultifileSharedPart>
+    <MultifileSharedPart Condition="'$(MSBuildProjectName)' == 'Sonarr.Common'">Platform/Common</MultifileSharedPart>
+    <MultifileSharedPart Condition="'$(MSBuildProjectName)' == 'Sonarr.Mono'">Platform/Mono</MultifileSharedPart>
+    <MultifileSharedPart Condition="'$(MSBuildProjectName)' == 'Sonarr.Windows'">Platform/Windows</MultifileSharedPart>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MultifileSharedFolder)$(MultifileSharedPart)/**/*.cs" LinkBase="Multifile.Shared" />
+  </ItemGroup>
+  <!-- Some of our tests go through the controllers. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Sonarr.Core.Test'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Sonarr.Api.V3/Sonarr.Api.V3.csproj" />
+  </ItemGroup>
+  <Target Name="CheckMultifileShared">
+    <Error Condition="!Exists('$(MultifileSharedFolder)Source') Or !Exists('$(MultifileSharedFolder)Platform') Or !Exists('$(MultifileSharedFolder)Tests')" Text="The folder src/Multifile.Shared is empty. Run: git submodule update --init" />
+  </Target>
+</Project>

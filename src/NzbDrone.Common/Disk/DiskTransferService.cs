@@ -5,6 +5,7 @@ using System.Threading;
 using NLog;
 using NzbDrone.Common.EnsureThat;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Common.Multifile;
 
 namespace NzbDrone.Common.Disk
 {
@@ -19,11 +20,14 @@ namespace NzbDrone.Common.Disk
     {
         private readonly IDiskProvider _diskProvider;
         private readonly Logger _logger;
+        private readonly IFolderMover _folderMover;
 
-        public DiskTransferService(IDiskProvider diskProvider, Logger logger)
+        // The updater has no folder mover.
+        public DiskTransferService(IDiskProvider diskProvider, Logger logger, IFolderMover folderMover = null)
         {
             _diskProvider = diskProvider;
             _logger = logger;
+            _folderMover = folderMover;
         }
 
         private string ResolveRealParentPath(string path)
@@ -45,6 +49,11 @@ namespace NzbDrone.Common.Disk
         {
             Ensure.That(sourcePath, () => sourcePath).IsValidPath(PathValidationType.CurrentOs);
             Ensure.That(targetPath, () => targetPath).IsValidPath(PathValidationType.CurrentOs);
+
+            if (mode == TransferMode.Move && _folderMover?.TryMove(sourcePath, targetPath) == true)
+            {
+                return mode;
+            }
 
             sourcePath = ResolveRealParentPath(sourcePath);
             targetPath = ResolveRealParentPath(targetPath);
@@ -281,6 +290,7 @@ namespace NzbDrone.Common.Disk
                 {
                     var tempPath = sourcePath + ".backup~";
 
+                    BackupFiles.EnsureFree(tempPath);
                     _diskProvider.MoveFile(sourcePath, tempPath, true);
                     try
                     {
@@ -359,7 +369,8 @@ namespace NzbDrone.Common.Disk
 
             if (mode.HasFlag(TransferMode.Move))
             {
-                if (isBtrfs || isZfs)
+                // MoveFile corrects the relative target of a link for the new folder.
+                if ((isBtrfs || isZfs) && !FolderLinks.IsLink(sourcePath))
                 {
                     if (isSameMount && _diskProvider.TryRenameFile(sourcePath, targetPath))
                     {

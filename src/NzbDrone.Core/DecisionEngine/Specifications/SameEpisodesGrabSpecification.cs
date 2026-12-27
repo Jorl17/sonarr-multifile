@@ -4,7 +4,7 @@ using NzbDrone.Core.Parser.Model;
 
 namespace NzbDrone.Core.DecisionEngine.Specifications
 {
-    public class SameEpisodesGrabSpecification : IDownloadDecisionEngineSpecification
+    public class SameEpisodesGrabSpecification
     {
         private readonly SameEpisodesSpecification _sameEpisodesSpecification;
         private readonly Logger _logger;

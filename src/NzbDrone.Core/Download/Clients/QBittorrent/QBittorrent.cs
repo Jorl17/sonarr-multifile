@@ -18,7 +18,7 @@ using NzbDrone.Core.Validation;
 
 namespace NzbDrone.Core.Download.Clients.QBittorrent
 {
-    public class QBittorrent : TorrentClientBase<QBittorrentSettings>
+    public partial class QBittorrent : TorrentClientBase<QBittorrentSettings>
     {
         private readonly IQBittorrentProxySelector _proxySelector;
         private readonly ICached<SeedingTimeCacheEntry> _seedingTimeCache;
@@ -217,9 +217,14 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
 
         public override IEnumerable<DownloadClientItem> GetItems()
         {
+            return GetItems(Settings);
+        }
+
+        private IEnumerable<DownloadClientItem> GetItems(QBittorrentSettings settings)
+        {
             var version = Proxy.GetApiVersion(Settings);
             var config = Proxy.GetConfig(Settings);
-            var torrents = Proxy.GetTorrents(Settings);
+            var torrents = Proxy.GetTorrents(settings);
 
             var queueItems = new List<DownloadClientItem>();
 

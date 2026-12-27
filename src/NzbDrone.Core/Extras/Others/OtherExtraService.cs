@@ -143,6 +143,12 @@ namespace NzbDrone.Core.Extras.Others
                 try
                 {
                     var extraFile = ImportFile(localEpisode.Series, episodeFile, file, isReadOnly, Path.GetExtension(file), null);
+
+                    if (extraFile == null)
+                    {
+                        continue;
+                    }
+
                     _mediaFileAttributeService.SetFilePermissions(file);
                     _otherExtraFileService.Upsert(extraFile);
                     importedFiles.Add(extraFile);

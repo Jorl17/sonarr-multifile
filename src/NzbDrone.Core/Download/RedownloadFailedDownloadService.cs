@@ -43,9 +43,9 @@ namespace NzbDrone.Core.Download
                 return;
             }
 
-            if (message.ReleaseSource == ReleaseSourceType.InteractiveSearch && !_configService.AutoRedownloadFailedFromInteractiveSearch)
+            if (message.ReleaseSource == ReleaseSourceType.InteractiveSearch)
             {
-                _logger.Debug("Auto redownloading failed episodes from interactive search is disabled");
+                _logger.Debug("Not searching again, because a person picked the failed release");
                 return;
             }
 

@@ -9,7 +9,7 @@ using NzbDrone.Core.Tv;
 
 namespace NzbDrone.Core.DecisionEngine.Specifications
 {
-    public class AnimeVersionUpgradeSpecification : IDownloadDecisionEngineSpecification
+    public class AnimeVersionUpgradeSpecification
     {
         private readonly UpgradableSpecification _upgradableSpecification;
         private readonly IConfigService _configService;

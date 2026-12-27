@@ -21,7 +21,6 @@ namespace NzbDrone.Core.Extras.Metadata
     {
         private readonly IMetadataFactory _metadataFactory;
         private readonly ICleanMetadataService _cleanMetadataService;
-        private readonly IRecycleBinProvider _recycleBinProvider;
         private readonly IOtherExtraFileRenamer _otherExtraFileRenamer;
         private readonly IDiskTransferService _diskTransferService;
         private readonly IDiskProvider _diskProvider;
@@ -33,7 +32,6 @@ namespace NzbDrone.Core.Extras.Metadata
         public MetadataService(IConfigService configService,
                                IDiskProvider diskProvider,
                                IDiskTransferService diskTransferService,
-                               IRecycleBinProvider recycleBinProvider,
                                IOtherExtraFileRenamer otherExtraFileRenamer,
                                IMetadataFactory metadataFactory,
                                ICleanMetadataService cleanMetadataService,
@@ -46,7 +44,6 @@ namespace NzbDrone.Core.Extras.Metadata
             _metadataFactory = metadataFactory;
             _cleanMetadataService = cleanMetadataService;
             _otherExtraFileRenamer = otherExtraFileRenamer;
-            _recycleBinProvider = recycleBinProvider;
             _diskTransferService = diskTransferService;
             _diskProvider = diskProvider;
             _httpClient = httpClient;
@@ -519,15 +516,13 @@ namespace NzbDrone.Core.Extras.Metadata
                 return null;
             }
 
-            // Remove duplicate metadata files from DB and disk
+            // Remove duplicate metadata files from the database only
             foreach (var file in matchingMetadataFiles.Skip(1))
             {
                 var path = Path.Combine(series.Path, file.RelativePath);
 
                 _logger.Debug("Removing duplicate Metadata file: {0}", path);
 
-                var subfolder = _diskProvider.GetParentFolder(series.Path).GetRelativePath(_diskProvider.GetParentFolder(path));
-                _recycleBinProvider.DeleteFile(path, subfolder);
                 _metadataFileService.Delete(file.Id);
             }
 

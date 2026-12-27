@@ -4,6 +4,7 @@ using System.Linq;
 using NLog;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Multifile.Episodes;
 using NzbDrone.Core.Tv.Events;
 
 namespace NzbDrone.Core.Tv
@@ -16,12 +17,14 @@ namespace NzbDrone.Core.Tv
     public class RefreshEpisodeService : IRefreshEpisodeService
     {
         private readonly IEpisodeService _episodeService;
+        private readonly IEpisodeRefreshes _episodeRefreshes;
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
-        public RefreshEpisodeService(IEpisodeService episodeService, IEventAggregator eventAggregator, Logger logger)
+        public RefreshEpisodeService(IEpisodeService episodeService, IEpisodeRefreshes episodeRefreshes, IEventAggregator eventAggregator, Logger logger)
         {
             _episodeService = episodeService;
+            _episodeRefreshes = episodeRefreshes;
             _eventAggregator = eventAggregator;
             _logger = logger;
         }
@@ -31,6 +34,8 @@ namespace NzbDrone.Core.Tv
             _logger.Info("Starting episode info refresh for: {0}", series);
             var successCount = 0;
             var failCount = 0;
+
+            using var episodeRefresh = _episodeRefreshes.Start(series.Id);
 
             var existingEpisodes = _episodeService.GetEpisodeBySeries(series.Id);
             var seasons = series.Seasons;
@@ -127,6 +132,7 @@ namespace NzbDrone.Core.Tv
             _episodeService.DeleteMany(existingEpisodes);
             _episodeService.UpdateMany(updateList);
             _episodeService.InsertMany(newList);
+            episodeRefresh?.Complete();
 
             _eventAggregator.PublishEvent(new EpisodeInfoRefreshedEvent(series, newList, updateList, existingEpisodes));
 

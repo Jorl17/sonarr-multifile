@@ -30,6 +30,9 @@ namespace NzbDrone.Core.Tv
         List<Series> AllForTag(int tagId);
         Series UpdateSeries(Series series, bool updateEpisodesToMatchSeason = true, bool publishUpdatedEvent = true);
         List<Series> UpdateSeries(List<Series> series, bool useExistingRelativeFolder);
+
+        /// <summary>Save the path. The other updates of a series do not change it.</summary>
+        void UpdatePath(Series series);
         bool SeriesPathExists(string folder);
         void RemoveAddOptions(Series series);
         bool UpdateTags(Series series);
@@ -214,6 +217,8 @@ namespace NzbDrone.Core.Tv
                 }
             }
 
+            series.Path = storedSeries.Path;
+
             // Never update AddOptions when updating a series, keep it the same as the existing stored series.
             series.AddOptions = storedSeries.AddOptions;
             UpdateTags(series);
@@ -230,6 +235,7 @@ namespace NzbDrone.Core.Tv
         public List<Series> UpdateSeries(List<Series> series, bool useExistingRelativeFolder)
         {
             _logger.Debug("Updating {0} series", series.Count);
+            var seriesWithNewPath = new List<Series>();
 
             foreach (var s in series)
             {
@@ -238,6 +244,7 @@ namespace NzbDrone.Core.Tv
                 if (!s.RootFolderPath.IsNullOrWhiteSpace())
                 {
                     s.Path = _seriesPathBuilder.BuildPath(s, useExistingRelativeFolder);
+                    seriesWithNewPath.Add(s);
 
                     _logger.Trace("Changing path for {0} to {1}", s.Title, s.Path);
                 }
@@ -250,10 +257,16 @@ namespace NzbDrone.Core.Tv
             }
 
             _seriesRepository.UpdateMany(series);
+            _seriesRepository.SetFields(seriesWithNewPath, s => s.Path);
             _logger.Debug("{0} series updated", series.Count);
             _eventAggregator.PublishEvent(new SeriesBulkEditedEvent(series));
 
             return series;
+        }
+
+        public void UpdatePath(Series series)
+        {
+            _seriesRepository.SetFields(series, s => s.Path);
         }
 
         public bool SeriesPathExists(string folder)

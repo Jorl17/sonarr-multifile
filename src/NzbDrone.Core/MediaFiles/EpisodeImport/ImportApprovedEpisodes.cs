@@ -12,6 +12,7 @@ using NzbDrone.Core.MediaFiles.Commands;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Multifile.Episodes;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
 
@@ -25,6 +26,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
     public class ImportApprovedEpisodes : IImportApprovedEpisodes
     {
         private readonly IUpgradeMediaFiles _episodeFileUpgrader;
+        private readonly ISeriesFolderImport _seriesFolderImport;
         private readonly IMediaFileService _mediaFileService;
         private readonly IExtraService _extraService;
         private readonly IExistingExtraFiles _existingExtraFiles;
@@ -35,6 +37,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
         private readonly Logger _logger;
 
         public ImportApprovedEpisodes(IUpgradeMediaFiles episodeFileUpgrader,
+                                      ISeriesFolderImport seriesFolderImport,
                                       IMediaFileService mediaFileService,
                                       IExtraService extraService,
                                       IExistingExtraFiles existingExtraFiles,
@@ -45,6 +48,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
                                       Logger logger)
         {
             _episodeFileUpgrader = episodeFileUpgrader;
+            _seriesFolderImport = seriesFolderImport;
             _mediaFileService = mediaFileService;
             _extraService = extraService;
             _existingExtraFiles = existingExtraFiles;
@@ -71,12 +75,14 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
                                                            .ThenByDescending(e => e.LocalEpisode.Size))
             {
                 var localEpisode = importDecision.LocalEpisode;
+                var isInSeriesFolder = _seriesFolderImport.IsInSeriesFolder(localEpisode);
                 var oldFiles = new List<DeletedEpisodeFile>();
+                EpisodeVersionImport versionImport = null;
 
                 try
                 {
                     // check if already imported
-                    if (importResults.SelectMany(r => r.ImportDecision.LocalEpisode.Episodes)
+                    if (!isInSeriesFolder && importResults.SelectMany(r => r.ImportDecision.LocalEpisode.Episodes)
                                          .Select(e => e.Id)
                                          .Intersect(localEpisode.Episodes.Select(e => e.Id))
                                          .Any())
@@ -151,16 +157,20 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
                             break;
                     }
 
-                    if (newDownload)
+                    if (newDownload && !isInSeriesFolder)
                     {
                         episodeFile.SceneName = localEpisode.SceneName;
                         episodeFile.OriginalFilePath = GetOriginalFilePath(downloadClientItem, localEpisode);
 
-                        oldFiles = _episodeFileUpgrader.UpgradeEpisodeFile(episodeFile, localEpisode, copyOnly).OldFiles;
+                        var moveResult = _episodeFileUpgrader.UpgradeEpisodeFile(episodeFile, localEpisode, copyOnly);
+
+                        oldFiles = moveResult.OldFiles;
+                        versionImport = moveResult.VersionImport;
                     }
                     else
                     {
                         episodeFile.RelativePath = localEpisode.Series.Path.GetRelativePath(episodeFile.Path);
+                        versionImport = _seriesFolderImport.Import(episodeFile, localEpisode);
 
                         // Delete existing files from the DB mapped to this path
                         var previousFiles = _mediaFileService.GetFilesWithRelativePath(localEpisode.Series.Id, episodeFile.RelativePath);
@@ -171,7 +181,11 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
                         }
                     }
 
-                    episodeFile = _mediaFileService.Add(episodeFile);
+                    if (versionImport is not { IsExtraVersion: true })
+                    {
+                        episodeFile = _mediaFileService.Add(episodeFile);
+                    }
+
                     importResults.Add(new ImportResult(importDecision, episodeFile));
 
                     if (newDownload)
@@ -193,6 +207,7 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
                     }
 
                     _eventAggregator.PublishEvent(new EpisodeImportedEvent(localEpisode, episodeFile, oldFiles, newDownload, downloadClientItem));
+                    versionImport?.Complete();
                 }
                 catch (RootFolderNotFoundException e)
                 {
@@ -218,7 +233,11 @@ namespace NzbDrone.Core.MediaFiles.EpisodeImport
                 catch (Exception e)
                 {
                     _logger.Warn(e, "Couldn't import episode " + localEpisode);
-                    importResults.Add(new ImportResult(importDecision, "Failed to import episode"));
+                    importResults.Add(new ImportResult(importDecision, "Failed to import episode", e.Message));
+                }
+                finally
+                {
+                    versionImport?.Dispose();
                 }
             }
 

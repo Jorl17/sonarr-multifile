@@ -1,0 +1,3 @@
+[submodule "src/Multifile.Shared"]
+	path = src/Multifile.Shared
+	url = ../multifile-core.git

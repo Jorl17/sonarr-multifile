@@ -6,6 +6,7 @@ using NzbDrone.Core.Download;
 using NzbDrone.Core.Languages;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.MediaInfo;
+using NzbDrone.Core.Multifile.Files;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Tv;
 
@@ -48,6 +49,7 @@ namespace NzbDrone.Core.Parser.Model
         public bool ShouldImportExtras { get; set; }
         public List<string> PossibleExtraFiles { get; set; }
         public SubtitleTitleInfo SubtitleInfo { get; set; }
+        public ManualImportBatch ManualImportBatch { get; set; }
 
         public int SeasonNumber
         {

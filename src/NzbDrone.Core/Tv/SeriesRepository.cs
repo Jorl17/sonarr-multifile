@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Dapper;
 using NzbDrone.Core.Datastore;
 using NzbDrone.Core.Messaging.Events;
@@ -27,6 +28,12 @@ namespace NzbDrone.Core.Tv
             : base(database, eventAggregator)
         {
         }
+
+        /// <summary>
+        /// A job can save a series that it loaded before the folder was moved, so a general
+        /// update does not change the path.
+        /// </summary>
+        protected override bool CanUpdate(PropertyInfo property) => property.Name != nameof(Series.Path);
 
         public bool SeriesPathExists(string path)
         {

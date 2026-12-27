@@ -9,6 +9,7 @@ using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.Tv;
 using Sonarr.Api.V3.CustomFormats;
+using Sonarr.Api.V3.Multifile;
 using Sonarr.Api.V3.Series;
 using Sonarr.Http.REST;
 
@@ -72,6 +73,9 @@ namespace Sonarr.Api.V3.Indexers
         public bool IsAbsoluteNumbering { get; set; }
         public bool IsPossibleSpecialEpisode { get; set; }
         public bool Special { get; set; }
+
+        /// <summary>What happens to the existing files when a person picks this release. Null for an unknown series or episode.</summary>
+        public ReleaseMultifileResource Multifile { get; set; }
 
         // Sent when queuing an unknown release
 

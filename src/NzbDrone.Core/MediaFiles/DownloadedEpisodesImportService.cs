@@ -8,6 +8,7 @@ using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Download;
 using NzbDrone.Core.MediaFiles.EpisodeImport;
+using NzbDrone.Core.Multifile.Episodes;
 using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Tv;
@@ -208,7 +209,8 @@ namespace NzbDrone.Core.MediaFiles
 
             if (importMode == ImportMode.Move &&
                 importResults.Any(i => i.Result == ImportResultType.Imported) &&
-                ShouldDeleteFolder(directoryInfo, series))
+                ShouldDeleteFolder(directoryInfo, series) &&
+                DownloadFolders.HasOnlySamples(directoryInfo.FullName, importResults))
             {
                 _logger.Debug("Deleting folder after importing valid files");
 

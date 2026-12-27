@@ -4,6 +4,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Messaging.Commands;
+using NzbDrone.Core.Multifile.Episodes;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.Tv.Commands;
 using Sonarr.Http;
@@ -16,17 +17,22 @@ namespace Sonarr.Api.V3.Series
         private readonly ISeriesService _seriesService;
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly SeriesEditorValidator _seriesEditorValidator;
+        private readonly ISeriesFolderMoves _seriesFolderMoves;
 
-        public SeriesEditorController(ISeriesService seriesService, IManageCommandQueue commandQueueManager, SeriesEditorValidator seriesEditorValidator)
+        public SeriesEditorController(ISeriesService seriesService, IManageCommandQueue commandQueueManager, SeriesEditorValidator seriesEditorValidator, ISeriesFolderMoves seriesFolderMoves)
         {
             _seriesService = seriesService;
             _commandQueueManager = commandQueueManager;
             _seriesEditorValidator = seriesEditorValidator;
+            _seriesFolderMoves = seriesFolderMoves;
         }
 
         [HttpPut]
         public object SaveAll([FromBody] SeriesEditorResource resource)
         {
+            var isNewPath = !resource.MoveFiles && resource.RootFolderPath.IsNotNullOrWhiteSpace();
+            using var pathLock = isNewPath ? _seriesFolderMoves.LockPaths(resource.SeriesIds) : null;
+
             var seriesToUpdate = _seriesService.GetSeries(resource.SeriesIds);
             var seriesToMove = new List<BulkMoveSeries>();
 
@@ -92,7 +98,15 @@ namespace Sonarr.Api.V3.Series
                 {
                     throw new ValidationException(validationResult.Errors);
                 }
+
+                // When we move the files, we save each new path after they are there.
+                if (resource.MoveFiles)
+                {
+                    series.RootFolderPath = null;
+                }
             }
+
+            var updatedSeries = _seriesService.UpdateSeries(seriesToUpdate, !resource.MoveFiles);
 
             if (resource.MoveFiles && seriesToMove.Any())
             {
@@ -103,7 +117,7 @@ namespace Sonarr.Api.V3.Series
                 });
             }
 
-            return Accepted(_seriesService.UpdateSeries(seriesToUpdate, !resource.MoveFiles).ToResource());
+            return Accepted(updatedSeries.ToResource());
         }
 
         [HttpDelete]

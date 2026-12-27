@@ -10,4 +10,5 @@
   <ItemGroup>
     <ProjectReference Include="..\NzbDrone.Common\Sonarr.Common.csproj" />
   </ItemGroup>
+  <Import Project="..\Multifile.targets" />
 </Project>

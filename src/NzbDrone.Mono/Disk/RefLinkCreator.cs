@@ -25,12 +25,16 @@ namespace NzbDrone.Mono.Disk
             _supported = OsInfo.IsLinux && (Syscall.uname(out var results) == 0 && results.machine == "x86_64");
         }
 
+        protected virtual bool IsSupported => _supported;
+
         public bool TryCreateRefLink(string srcPath, string linkPath)
         {
-            if (!_supported)
+            if (!IsSupported)
             {
                 return false;
             }
+
+            var isCreated = false;
 
             try
             {
@@ -42,13 +46,15 @@ namespace NzbDrone.Mono.Disk
                         return false;
                     }
 
-                    using (var linkHandle = NativeMethods.open(linkPath, OpenFlags.O_WRONLY | OpenFlags.O_CREAT | OpenFlags.O_TRUNC))
+                    using (var linkHandle = NativeMethods.open(linkPath, OpenFlags.O_WRONLY | OpenFlags.O_CREAT | OpenFlags.O_EXCL))
                     {
                         if (linkHandle.IsInvalid)
                         {
                             _logger.Trace("Failed to create reflink at '{0}' to '{1}': Couldn't create new link file", linkPath, srcPath);
                             return false;
                         }
+
+                        isCreated = true;
 
                         if (NativeMethods.clone_file(linkHandle, srcHandle) == -1)
                         {
@@ -66,7 +72,11 @@ namespace NzbDrone.Mono.Disk
             }
             catch (Exception ex)
             {
-                Syscall.unlink(linkPath);
+                if (isCreated)
+                {
+                    Syscall.unlink(linkPath);
+                }
+
                 _logger.Trace(ex, "Failed to create reflink at '{0}' to '{1}'", linkPath, srcPath);
                 return false;
             }

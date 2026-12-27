@@ -9,6 +9,8 @@ using NzbDrone.Core.Exceptions;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Multifile;
+using NzbDrone.Core.Multifile.Episodes;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.Tv.Events;
 
@@ -28,6 +30,7 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IMediaFileService _mediaFileService;
         private readonly ISeriesService _seriesService;
         private readonly IConfigService _configService;
+        private readonly IEpisodeVersionDeletions _episodeVersionDeletions;
         private readonly IEventAggregator _eventAggregator;
         private readonly Logger _logger;
 
@@ -36,6 +39,7 @@ namespace NzbDrone.Core.MediaFiles
                                         IMediaFileService mediaFileService,
                                         ISeriesService seriesService,
                                         IConfigService configService,
+                                        IEpisodeVersionDeletions episodeVersionDeletions,
                                         IEventAggregator eventAggregator,
                                         Logger logger)
         {
@@ -44,6 +48,7 @@ namespace NzbDrone.Core.MediaFiles
             _mediaFileService = mediaFileService;
             _seriesService = seriesService;
             _configService = configService;
+            _episodeVersionDeletions = episodeVersionDeletions;
             _eventAggregator = eventAggregator;
             _logger = logger;
         }
@@ -65,6 +70,8 @@ namespace NzbDrone.Core.MediaFiles
                 throw new NzbDroneClientException(HttpStatusCode.Conflict, "Series' root folder ({0}) is empty.", rootFolder);
             }
 
+            using var deletion = _episodeVersionDeletions.Start(series, episodeFile);
+
             if (_diskProvider.FolderExists(series.Path) && _diskProvider.FileExists(fullPath))
             {
                 _logger.Info("Deleting episode file: {0}", fullPath);
@@ -73,9 +80,12 @@ namespace NzbDrone.Core.MediaFiles
 
                 try
                 {
-                    _recycleBinProvider.DeleteFile(fullPath, subfolder);
+                    if (deletion?.TryRecycle() != true)
+                    {
+                        _recycleBinProvider.DeleteFile(fullPath, subfolder);
+                    }
                 }
-                catch (Exception e)
+                catch (Exception e) when (e is not MultifileConflictException)
                 {
                     _logger.Error(e, "Unable to delete episode file");
                     throw new NzbDroneClientException(HttpStatusCode.InternalServerError, "Unable to delete episode file");
@@ -84,6 +94,7 @@ namespace NzbDrone.Core.MediaFiles
 
             // Delete the episode file from the database to clean it up even if the file was already deleted
             _mediaFileService.Delete(episodeFile, DeleteMediaFileReason.Manual);
+            deletion?.Complete();
 
             _eventAggregator.PublishEvent(new DeleteCompletedEvent());
         }
@@ -92,10 +103,18 @@ namespace NzbDrone.Core.MediaFiles
         {
             if (message.DeleteFiles)
             {
-                var allSeries = _seriesService.GetAllSeriesPaths();
-
                 foreach (var series in message.Series)
                 {
+                    using var deletion = StartFolderDeletion(series);
+
+                    if (deletion == null)
+                    {
+                        continue;
+                    }
+
+                    // Deleting the folders before can take long, and a series can be added in the meantime.
+                    var allSeries = _seriesService.GetAllSeriesPaths();
+
                     foreach (var s in allSeries)
                     {
                         if (s.Key == series.Id)
@@ -123,6 +142,20 @@ namespace NzbDrone.Core.MediaFiles
 
                     _eventAggregator.PublishEvent(new DeleteCompletedEvent());
                 }
+            }
+        }
+
+        /// <summary>Return the lock for the series, or null when we cannot delete its folder at the moment.</summary>
+        private IDisposable StartFolderDeletion(Series series)
+        {
+            try
+            {
+                return _episodeVersionDeletions.StartFolder(series);
+            }
+            catch (MultifileConflictException e)
+            {
+                _logger.Error("Not deleting '{0}'. {1}", series.Path, e.Message);
+                return null;
             }
         }
 

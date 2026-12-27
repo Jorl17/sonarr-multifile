@@ -10,6 +10,7 @@ using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Exceptions;
 using NzbDrone.Common.Instrumentation;
 using NzbDrone.Core.Datastore.Migration.Framework;
+using NzbDrone.Core.Multifile.Storage;
 
 namespace NzbDrone.Core.Datastore
 {
@@ -26,12 +27,14 @@ namespace NzbDrone.Core.Datastore
         private readonly IConnectionStringFactory _connectionStringFactory;
         private readonly IDiskProvider _diskProvider;
         private readonly IRestoreDatabase _restoreDatabaseService;
+        private readonly IMultifileDatabaseSetup _multifileDatabaseSetup;
 
         static DbFactory()
         {
             InitializeEnvironment();
 
             TableMapping.Map();
+            MultifileTables.Map();
         }
 
         private static void InitializeEnvironment()
@@ -46,12 +49,14 @@ namespace NzbDrone.Core.Datastore
         public DbFactory(IMigrationController migrationController,
                          IConnectionStringFactory connectionStringFactory,
                          IDiskProvider diskProvider,
-                         IRestoreDatabase restoreDatabaseService)
+                         IRestoreDatabase restoreDatabaseService,
+                         IMultifileDatabaseSetup multifileDatabaseSetup)
         {
             _migrationController = migrationController;
             _connectionStringFactory = connectionStringFactory;
             _diskProvider = diskProvider;
             _restoreDatabaseService = restoreDatabaseService;
+            _multifileDatabaseSetup = multifileDatabaseSetup;
         }
 
         public IDatabase Create(MigrationType migrationType = MigrationType.Main)
@@ -112,8 +117,9 @@ namespace NzbDrone.Core.Datastore
         {
             try
             {
+                _multifileDatabaseSetup.CheckBeforeRestore(connectionString, databaseType);
                 _restoreDatabaseService.Restore();
-                _migrationController.Migrate(connectionString, migrationContext, databaseType);
+                MigrateMain(connectionString, migrationContext, databaseType);
             }
             catch (SQLiteException e)
             {
@@ -140,7 +146,8 @@ namespace NzbDrone.Core.Datastore
 
                         try
                         {
-                            _migrationController.Migrate(connectionString, migrationContext, databaseType);
+                            _multifileDatabaseSetup.CheckBeforeRestore(connectionString, databaseType);
+                            MigrateMain(connectionString, migrationContext, databaseType);
                             return;
                         }
                         catch (Exception ex)
@@ -163,6 +170,13 @@ namespace NzbDrone.Core.Datastore
             {
                 throw new SonarrStartupException(e, "Error creating main database");
             }
+        }
+
+        private void MigrateMain(string connectionString, MigrationContext migrationContext, DatabaseType databaseType)
+        {
+            _multifileDatabaseSetup.CheckBeforeMigration(connectionString, databaseType);
+            _migrationController.Migrate(connectionString, migrationContext, databaseType);
+            _multifileDatabaseSetup.PrepareTables(connectionString, databaseType);
         }
 
         private void CreateLog(string connectionString, MigrationContext migrationContext, DatabaseType databaseType)

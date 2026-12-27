@@ -1,13 +1,16 @@
 using System;
 using System.IO;
+using System.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
 using NzbDrone.Common.EnvironmentInfo;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Common.Multifile;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.MediaFiles.Commands;
 using NzbDrone.Core.MediaFiles.EpisodeImport;
 using NzbDrone.Core.Messaging.Commands;
+using NzbDrone.Core.Multifile.Files;
 
 namespace NzbDrone.Core.MediaFiles
 {
@@ -24,16 +27,19 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IDiskTransferService _diskTransferService;
         private readonly IDiskProvider _diskProvider;
         private readonly IConfigService _configService;
+        private readonly IRecycleBinPaths _recycleBinPaths;
         private readonly Logger _logger;
 
         public RecycleBinProvider(IDiskTransferService diskTransferService,
                                   IDiskProvider diskProvider,
                                   IConfigService configService,
+                                  IRecycleBinPaths recycleBinPaths,
                                   Logger logger)
         {
             _diskTransferService = diskTransferService;
             _diskProvider = diskProvider;
             _configService = configService;
+            _recycleBinPaths = recycleBinPaths;
             _logger = logger;
         }
 
@@ -52,12 +58,17 @@ namespace NzbDrone.Core.MediaFiles
             {
                 var destination = Path.Combine(recyclingBin, new DirectoryInfo(path).Name);
 
+                for (var index = 2; _diskProvider.FolderExists(destination); index++)
+                {
+                    destination = Path.Combine(recyclingBin, new DirectoryInfo(path).Name + "_" + index);
+                }
+
                 _logger.Debug("Moving '{0}' to '{1}'", path, destination);
                 _diskTransferService.TransferFolder(path, destination, TransferMode.Move);
 
                 _logger.Debug("Setting last accessed: {0}", path);
                 _diskProvider.FolderSetLastWriteTime(destination, DateTime.UtcNow);
-                foreach (var file in _diskProvider.GetFiles(destination, true))
+                foreach (var file in FolderLinks.WithoutLinks(destination, _diskProvider.GetFiles(destination, true)))
                 {
                     SetLastWriteTime(file, DateTime.UtcNow);
                 }
@@ -147,10 +158,16 @@ namespace NzbDrone.Core.MediaFiles
 
             foreach (var folder in _diskProvider.GetDirectories(_configService.RecycleBin))
             {
+                if (_recycleBinPaths.IsInUse(folder))
+                {
+                    _logger.Info("Leaving '{0}', because an import is not finished", folder);
+                    continue;
+                }
+
                 _diskProvider.DeleteFolder(folder, true);
             }
 
-            foreach (var file in _diskProvider.GetFiles(_configService.RecycleBin, false))
+            foreach (var file in _diskProvider.GetFiles(_configService.RecycleBin, false).Where(IsNotNeeded))
             {
                 _diskProvider.DeleteFile(file);
             }
@@ -176,7 +193,7 @@ namespace NzbDrone.Core.MediaFiles
 
             _logger.Info("Removing items older than {0} days from the recycling bin", cleanupDays);
 
-            foreach (var file in _diskProvider.GetFiles(_configService.RecycleBin, true))
+            foreach (var file in FolderLinks.WithoutLinks(_configService.RecycleBin, _diskProvider.GetFiles(_configService.RecycleBin, true)).Where(IsNotNeeded))
             {
                 if (_diskProvider.FileGetLastWrite(file).AddDays(cleanupDays) > DateTime.UtcNow)
                 {
@@ -190,6 +207,11 @@ namespace NzbDrone.Core.MediaFiles
             _diskProvider.RemoveEmptySubfolders(_configService.RecycleBin);
 
             _logger.Debug("Recycling Bin has been cleaned up.");
+        }
+
+        private bool IsNotNeeded(string path)
+        {
+            return Path.GetFileName(path) != RecycleBinPaths.IdFileName && !_recycleBinPaths.IsInUse(path);
         }
 
         private void SetLastWriteTime(string file, DateTime dateTime)

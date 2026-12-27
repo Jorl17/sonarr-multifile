@@ -17,6 +17,7 @@ using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Profiles.Qualities;
 using NzbDrone.Core.Tv;
 using NzbDrone.Core.Validation;
+using Sonarr.Api.V3.Multifile;
 using Sonarr.Http;
 using HttpStatusCode = System.Net.HttpStatusCode;
 
@@ -33,6 +34,7 @@ namespace Sonarr.Api.V3.Indexers
         private readonly ISeriesService _seriesService;
         private readonly IEpisodeService _episodeService;
         private readonly IParsingService _parsingService;
+        private readonly IReleasePreview _releasePreview;
         private readonly Logger _logger;
 
         private readonly ICached<RemoteEpisode> _remoteEpisodeCache;
@@ -47,6 +49,7 @@ namespace Sonarr.Api.V3.Indexers
                              IParsingService parsingService,
                              ICacheManager cacheManager,
                              IQualityProfileService qualityProfileService,
+                             IReleasePreview releasePreview,
                              Logger logger)
             : base(qualityProfileService)
         {
@@ -58,6 +61,7 @@ namespace Sonarr.Api.V3.Indexers
             _seriesService = seriesService;
             _episodeService = episodeService;
             _parsingService = parsingService;
+            _releasePreview = releasePreview;
             _logger = logger;
 
             PostValidator.RuleFor(s => s.IndexerId).ValidId();
@@ -157,6 +161,9 @@ namespace Sonarr.Api.V3.Indexers
                     throw new NzbDroneClientException(HttpStatusCode.NotFound, "Unable to parse episodes in the release, will need to be manually provided");
                 }
 
+                // A person picked the release, also when it comes from the list of latest releases.
+                remoteEpisode.ReleaseSource = ReleaseSourceType.InteractiveSearch;
+
                 await _downloadService.DownloadReport(remoteEpisode, release.DownloadClientId);
             }
             catch (ReleaseDownloadException ex)
@@ -237,6 +244,7 @@ namespace Sonarr.Api.V3.Indexers
         protected override ReleaseResource MapDecision(DownloadDecision decision, int initialWeight)
         {
             var resource = base.MapDecision(decision, initialWeight);
+            resource.Multifile = _releasePreview.GetPreview(decision.RemoteEpisode);
             _remoteEpisodeCache.Set(GetCacheKey(resource), decision.RemoteEpisode, TimeSpan.FromMinutes(30));
 
             return resource;

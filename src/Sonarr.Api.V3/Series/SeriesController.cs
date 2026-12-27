@@ -11,6 +11,7 @@ using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Multifile.Episodes;
 using NzbDrone.Core.RootFolders;
 using NzbDrone.Core.SeriesStats;
 using NzbDrone.Core.Tv;
@@ -32,6 +33,7 @@ namespace Sonarr.Api.V3.Series
                                 IHandle<EpisodeFileDeletedEvent>,
                                 IHandle<SeriesUpdatedEvent>,
                                 IHandle<SeriesEditedEvent>,
+                                IHandle<SeriesMovedEvent>,
                                 IHandle<SeriesDeletedEvent>,
                                 IHandle<SeriesRenamedEvent>,
                                 IHandle<SeriesBulkEditedEvent>,
@@ -44,6 +46,7 @@ namespace Sonarr.Api.V3.Series
         private readonly IMapCoversToLocal _coverMapper;
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly IRootFolderService _rootFolderService;
+        private readonly ISeriesFolderMoves _seriesFolderMoves;
 
         public SeriesController(IBroadcastSignalRMessage signalRBroadcaster,
                             ISeriesService seriesService,
@@ -53,6 +56,7 @@ namespace Sonarr.Api.V3.Series
                             IMapCoversToLocal coverMapper,
                             IManageCommandQueue commandQueueManager,
                             IRootFolderService rootFolderService,
+                            ISeriesFolderMoves seriesFolderMoves,
                             RootFolderValidator rootFolderValidator,
                             MappedNetworkDriveValidator mappedNetworkDriveValidator,
                             SeriesPathValidator seriesPathValidator,
@@ -72,6 +76,7 @@ namespace Sonarr.Api.V3.Series
             _coverMapper = coverMapper;
             _commandQueueManager = commandQueueManager;
             _rootFolderService = rootFolderService;
+            _seriesFolderMoves = seriesFolderMoves;
 
             SharedValidator.RuleFor(s => s.Path).Cascade(CascadeMode.Stop)
                 .IsValidPath()
@@ -181,12 +186,25 @@ namespace Sonarr.Api.V3.Series
         public ActionResult<SeriesResource> UpdateSeries([FromBody] SeriesResource seriesResource, [FromQuery] bool moveFiles = false)
         {
             var series = _seriesService.GetSeries(seriesResource.Id);
+            var sourcePath = series.Path;
+            var destinationPath = seriesResource.Path;
+
+            // When we move the files, we save the new path after they are there.
+            var isNewPath = !moveFiles && destinationPath != sourcePath;
+            using var pathLock = isNewPath ? _seriesFolderMoves.LockPaths(new[] { series.Id }) : null;
+
+            var model = seriesResource.ToModel(series);
+
+            if (isNewPath)
+            {
+                _seriesService.UpdatePath(model);
+            }
+
+            _seriesService.UpdateSeries(model);
+            seriesResource.Path = model.Path;
 
             if (moveFiles)
             {
-                var sourcePath = series.Path;
-                var destinationPath = seriesResource.Path;
-
                 _commandQueueManager.Push(new MoveSeriesCommand
                 {
                     SeriesId = series.Id,
@@ -194,10 +212,6 @@ namespace Sonarr.Api.V3.Series
                     DestinationPath = destinationPath
                 }, trigger: CommandTrigger.Manual);
             }
-
-            var model = seriesResource.ToModel(series);
-
-            _seriesService.UpdateSeries(model);
 
             BroadcastResourceChange(ModelAction.Updated, seriesResource);
 
@@ -317,6 +331,12 @@ namespace Sonarr.Api.V3.Series
         }
 
         [NonAction]
+        public void Handle(SeriesMovedEvent message)
+        {
+            BroadcastResourceChange(ModelAction.Updated, message.Series.Id);
+        }
+
+        [NonAction]
         public void Handle(SeriesEditedEvent message)
         {
             var resource = GetSeriesResource(message.Series, false);
@@ -344,7 +364,7 @@ namespace Sonarr.Api.V3.Series
         {
             foreach (var series in message.Series)
             {
-                BroadcastResourceChange(ModelAction.Updated, GetSeriesResource(series, false));
+                BroadcastResourceChange(ModelAction.Updated, series.Id);
             }
         }
 

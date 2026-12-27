@@ -43,6 +43,9 @@ namespace NzbDrone.Core.Download.Clients.QBittorrent
 
         [JsonProperty(PropertyName = "last_activity")] // Timestamp in unix seconds when a chunk was last downloaded/uploaded
         public long LastActivity { get; set; }
+
+        [JsonProperty(PropertyName = "completion_on")] // Timestamp in unix seconds when the torrent completed
+        public long CompletionOn { get; set; }
     }
 
     public class QBittorrentTorrentProperties

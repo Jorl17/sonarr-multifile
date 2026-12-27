@@ -3,6 +3,7 @@ using NLog;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.Download.TrackedDownloads;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Multifile.Downloads;
 
 namespace NzbDrone.Core.Download
 {
@@ -12,14 +13,17 @@ namespace NzbDrone.Core.Download
     {
         private readonly IConfigService _configService;
         private readonly IProvideDownloadClient _downloadClientProvider;
+        private readonly IDownloadRemovalCheck _downloadRemovalCheck;
         private readonly Logger _logger;
 
         public DownloadEventHub(IConfigService configService,
             IProvideDownloadClient downloadClientProvider,
+            IDownloadRemovalCheck downloadRemovalCheck,
             Logger logger)
         {
             _configService = configService;
             _downloadClientProvider = downloadClientProvider;
+            _downloadRemovalCheck = downloadRemovalCheck;
             _logger = logger;
         }
 
@@ -65,6 +69,11 @@ namespace NzbDrone.Core.Download
                 return;
             }
 
+            if (!_downloadRemovalCheck.CanRemove(trackedDownload.DownloadItem, downloadClient))
+            {
+                return;
+            }
+
             RemoveFromDownloadClient(message.TrackedDownload, downloadClient);
         }
 
@@ -77,6 +86,11 @@ namespace NzbDrone.Core.Download
             if (trackedDownload.DownloadItem.Removed ||
                 !trackedDownload.DownloadItem.CanBeRemoved ||
                 !definition.RemoveCompletedDownloads)
+            {
+                return;
+            }
+
+            if (!_downloadRemovalCheck.CanRemove(trackedDownload.DownloadItem, downloadClient))
             {
                 return;
             }

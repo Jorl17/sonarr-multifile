@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using NLog;
 using NzbDrone.Common.Disk;
-using NzbDrone.Common.Extensions;
 using NzbDrone.Core.MediaFiles;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
@@ -105,27 +103,7 @@ namespace NzbDrone.Core.Extras.Files
         {
             var episodeFile = message.EpisodeFile;
 
-            if (message.Reason == DeleteMediaFileReason.NoLinkedEpisodes)
-            {
-                _logger.Debug("Removing episode file from DB as part of cleanup routine, not deleting extra files from disk.");
-            }
-            else
-            {
-                var series = _seriesService.GetSeries(message.EpisodeFile.SeriesId);
-
-                foreach (var extra in _repository.GetFilesByEpisodeFile(episodeFile.Id))
-                {
-                    var path = Path.Combine(series.Path, extra.RelativePath);
-
-                    if (_diskProvider.FileExists(path))
-                    {
-                        // Send to the recycling bin so they can be recovered if necessary
-                        var subfolder = _diskProvider.GetParentFolder(series.Path).GetRelativePath(_diskProvider.GetParentFolder(path));
-                        _recycleBinProvider.DeleteFile(path, subfolder);
-                    }
-                }
-            }
-
+            // EpisodeExtraFiles moves the files to the recycle bin when it is safe.
             _logger.Debug("Deleting Extra from database for episode file: {0}", episodeFile);
             _repository.DeleteForEpisodeFile(episodeFile.Id);
         }

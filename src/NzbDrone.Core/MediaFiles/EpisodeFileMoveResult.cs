@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using NzbDrone.Core.Multifile.Episodes;
 
 namespace NzbDrone.Core.MediaFiles
 {
@@ -11,5 +12,6 @@ namespace NzbDrone.Core.MediaFiles
 
         public EpisodeFile EpisodeFile { get; set; }
         public List<DeletedEpisodeFile> OldFiles { get; set; }
+        public EpisodeVersionImport VersionImport { get; set; }
     }
 }

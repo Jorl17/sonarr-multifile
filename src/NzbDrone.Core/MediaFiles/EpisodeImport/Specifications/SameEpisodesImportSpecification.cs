@@ -6,7 +6,7 @@ using NzbDrone.Core.Parser.Model;
 
 namespace NzbDrone.Core.MediaFiles.EpisodeImport.Specifications
 {
-    public class SameEpisodesImportSpecification : IImportDecisionEngineSpecification
+    public class SameEpisodesImportSpecification
     {
         private readonly SameEpisodesSpecification _sameEpisodesSpecification;
         private readonly Logger _logger;

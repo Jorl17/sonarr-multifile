@@ -55,7 +55,11 @@ namespace NzbDrone.Core.Extras
         {
             ImportExtraFiles(localEpisode, episodeFile, isReadOnly);
 
-            CreateAfterEpisodeImport(localEpisode.Series, episodeFile);
+            // Extra versions have no official row, and metadata describes the main file.
+            if (episodeFile.Id > 0)
+            {
+                CreateAfterEpisodeImport(localEpisode.Series, episodeFile);
+            }
         }
 
         private void ImportExtraFiles(LocalEpisode localEpisode, EpisodeFile episodeFile, bool isReadOnly)

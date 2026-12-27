@@ -10,6 +10,7 @@ using NzbDrone.Core.Configuration;
 using NzbDrone.Core.MediaFiles.EpisodeImport;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Multifile.Episodes;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.RootFolders;
@@ -22,6 +23,8 @@ namespace NzbDrone.Core.MediaFiles
         EpisodeFile MoveEpisodeFile(EpisodeFile episodeFile, Series series);
         EpisodeFile MoveEpisodeFile(EpisodeFile episodeFile, LocalEpisode localEpisode);
         EpisodeFile CopyEpisodeFile(EpisodeFile episodeFile, LocalEpisode localEpisode);
+        string PrepareDestination(EpisodeFile episodeFile, LocalEpisode localEpisode);
+        void ApplyAttributes(EpisodeFile episodeFile, Series series, List<Episode> episodes);
     }
 
     public class EpisodeFileMovingService : IMoveEpisodeFiles
@@ -34,6 +37,7 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IMediaFileAttributeService _mediaFileAttributeService;
         private readonly IImportScript _scriptImportDecider;
         private readonly IRootFolderService _rootFolderService;
+        private readonly IEpisodeFileNames _episodeFileNames;
         private readonly IEventAggregator _eventAggregator;
         private readonly IConfigService _configService;
         private readonly Logger _logger;
@@ -46,6 +50,7 @@ namespace NzbDrone.Core.MediaFiles
                                 IMediaFileAttributeService mediaFileAttributeService,
                                 IImportScript scriptImportDecider,
                                 IRootFolderService rootFolderService,
+                                IEpisodeFileNames episodeFileNames,
                                 IEventAggregator eventAggregator,
                                 IConfigService configService,
                                 Logger logger)
@@ -58,6 +63,7 @@ namespace NzbDrone.Core.MediaFiles
             _mediaFileAttributeService = mediaFileAttributeService;
             _scriptImportDecider = scriptImportDecider;
             _rootFolderService = rootFolderService;
+            _episodeFileNames = episodeFileNames;
             _eventAggregator = eventAggregator;
             _configService = configService;
             _logger = logger;
@@ -72,6 +78,7 @@ namespace NzbDrone.Core.MediaFiles
         private EpisodeFile MoveEpisodeFile(EpisodeFile episodeFile, Series series, List<Episode> episodes)
         {
             var filePath = _buildFileNames.BuildFilePath(episodes, series, episodeFile, Path.GetExtension(episodeFile.RelativePath));
+            filePath = _episodeFileNames.FindOtherPath(series, episodeFile, filePath) ?? filePath;
 
             EnsureEpisodeFolder(episodeFile, series, episodes.Select(v => v.SeasonNumber).First(), filePath);
 
@@ -105,6 +112,16 @@ namespace NzbDrone.Core.MediaFiles
 
             _logger.Debug("Copying episode file: {0} to {1}", episodeFile.Path, filePath);
             return TransferFile(episodeFile, localEpisode.Series, localEpisode.Episodes, filePath, TransferMode.Copy, localEpisode);
+        }
+
+        /// <summary>Return the path for the new file from the naming settings, and create its folder.</summary>
+        public string PrepareDestination(EpisodeFile episodeFile, LocalEpisode localEpisode)
+        {
+            var filePath = _buildFileNames.BuildFilePath(localEpisode.Episodes, localEpisode.Series, episodeFile, Path.GetExtension(localEpisode.Path), null, localEpisode.CustomFormats);
+
+            EnsureEpisodeFolder(episodeFile, localEpisode, filePath);
+
+            return filePath;
         }
 
         private EpisodeFile TransferFile(EpisodeFile episodeFile, Series series, List<Episode> episodes, string destinationFilePath, TransferMode mode, LocalEpisode localEpisode = null)
@@ -151,6 +168,15 @@ namespace NzbDrone.Core.MediaFiles
                 _diskTransferService.TransferFile(episodeFilePath, destinationFilePath, mode);
             }
 
+            ApplyAttributes(episodeFile, series, episodes);
+
+            return episodeFile;
+        }
+
+        public void ApplyAttributes(EpisodeFile episodeFile, Series series, List<Episode> episodes)
+        {
+            var filePath = Path.Combine(series.Path, episodeFile.RelativePath);
+
             _updateEpisodeFileService.ChangeFileDateForFile(episodeFile, series, episodes);
 
             try
@@ -159,7 +185,7 @@ namespace NzbDrone.Core.MediaFiles
 
                 if (series.SeasonFolder)
                 {
-                    var seasonFolder = Path.GetDirectoryName(destinationFilePath);
+                    var seasonFolder = Path.GetDirectoryName(filePath);
 
                     _mediaFileAttributeService.SetFolderLastWriteTime(seasonFolder, episodeFile.DateAdded);
                 }
@@ -169,9 +195,7 @@ namespace NzbDrone.Core.MediaFiles
                 _logger.Warn(ex, "Unable to set last write time");
             }
 
-            _mediaFileAttributeService.SetFilePermissions(destinationFilePath);
-
-            return episodeFile;
+            _mediaFileAttributeService.SetFilePermissions(filePath);
         }
 
         private void EnsureEpisodeFolder(EpisodeFile episodeFile, LocalEpisode localEpisode, string filePath)

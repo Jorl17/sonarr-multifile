@@ -10,6 +10,7 @@ using NzbDrone.Core.MediaFiles.Commands;
 using NzbDrone.Core.MediaFiles.Events;
 using NzbDrone.Core.Messaging.Commands;
 using NzbDrone.Core.Messaging.Events;
+using NzbDrone.Core.Multifile.Episodes;
 using NzbDrone.Core.Organizer;
 using NzbDrone.Core.Tv;
 
@@ -32,6 +33,8 @@ namespace NzbDrone.Core.MediaFiles
         private readonly IEpisodeService _episodeService;
         private readonly IBuildFileNames _filenameBuilder;
         private readonly IDiskProvider _diskProvider;
+        private readonly IEpisodeRenames _episodeRenames;
+        private readonly IEpisodeFileNames _episodeFileNames;
         private readonly Logger _logger;
 
         public RenameEpisodeFileService(ISeriesService seriesService,
@@ -41,6 +44,8 @@ namespace NzbDrone.Core.MediaFiles
                                         IEpisodeService episodeService,
                                         IBuildFileNames filenameBuilder,
                                         IDiskProvider diskProvider,
+                                        IEpisodeRenames episodeRenames,
+                                        IEpisodeFileNames episodeFileNames,
                                         Logger logger)
         {
             _seriesService = seriesService;
@@ -50,6 +55,8 @@ namespace NzbDrone.Core.MediaFiles
             _episodeService = episodeService;
             _filenameBuilder = filenameBuilder;
             _diskProvider = diskProvider;
+            _episodeRenames = episodeRenames;
+            _episodeFileNames = episodeFileNames;
             _logger = logger;
         }
 
@@ -91,6 +98,7 @@ namespace NzbDrone.Core.MediaFiles
 
                 var seasonNumber = episodesInFile.First().SeasonNumber;
                 var newPath = _filenameBuilder.BuildFilePath(episodesInFile, series, file, Path.GetExtension(episodeFilePath));
+                newPath = _episodeFileNames.FindOtherPath(series, file, newPath) ?? newPath;
 
                 if (!episodeFilePath.PathEquals(newPath, StringComparison.Ordinal))
                 {
@@ -160,6 +168,8 @@ namespace NzbDrone.Core.MediaFiles
 
         public void Execute(RenameFilesCommand message)
         {
+            using var renameLock = _episodeRenames.Start(message.SeriesId);
+
             var series = _seriesService.GetSeries(message.SeriesId);
             var episodeFiles = _mediaFileService.Get(message.Files);
 
@@ -175,8 +185,12 @@ namespace NzbDrone.Core.MediaFiles
             _logger.Debug("Renaming all files for selected series");
             var seriesToRename = _seriesService.GetSeries(message.SeriesIds);
 
-            foreach (var series in seriesToRename)
+            foreach (var loadedSeries in seriesToRename)
             {
+                using var renameLock = _episodeRenames.Start(loadedSeries.Id);
+
+                // The folder can have moved while the other series were renamed.
+                var series = _seriesService.GetSeries(loadedSeries.Id);
                 var episodeFiles = _mediaFileService.GetFilesBySeries(series.Id);
                 _logger.ProgressInfo("Renaming all files in series: {0}", series.Title);
                 var renamedFiles = RenameFiles(episodeFiles, series);

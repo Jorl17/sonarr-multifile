@@ -7,6 +7,7 @@ using NzbDrone.Common.Disk;
 using NzbDrone.Common.Extensions;
 using NzbDrone.Core.Configuration;
 using NzbDrone.Core.MediaFiles;
+using NzbDrone.Core.Multifile.Episodes;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Tv;
 
@@ -67,6 +68,13 @@ namespace NzbDrone.Core.Extras.Files
             filenameBuilder.Append(extension);
 
             var newFileName = Path.Combine(newFolder, filenameBuilder.ToString());
+
+            if (_diskProvider.FileExists(newFileName))
+            {
+                _logger.Debug("Extra file {0} not imported, because {1} already exists", path, newFileName);
+                return null;
+            }
+
             var transferMode = TransferMode.Move;
 
             if (readOnly)
@@ -74,13 +82,13 @@ namespace NzbDrone.Core.Extras.Files
                 transferMode = _configService.CopyUsingHardlinks ? TransferMode.HardLinkOrCopy : TransferMode.Copy;
             }
 
-            _diskTransferService.TransferFile(path, newFileName, transferMode, true);
+            _diskTransferService.TransferFile(path, newFileName, transferMode);
 
             return new TExtraFile
             {
                 SeriesId = series.Id,
                 SeasonNumber = episodeFile.SeasonNumber,
-                EpisodeFileId = episodeFile.Id,
+                EpisodeFileId = episodeFile.Id > 0 ? episodeFile.Id : EpisodeExtraFiles.NoMainFile,
                 RelativePath = series.Path.GetRelativePath(newFileName),
                 Extension = extension
             };
