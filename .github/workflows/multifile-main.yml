@@ -1,0 +1,35 @@
+name: Main branch
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      fail-step:
+        description: Make this step fail on purpose, to check that nothing is published
+        type: choice
+        default: none
+        options: [none, script-test, shared-code, unit-tests, build-image, smoke-test, return-test, publish]
+
+# Runs of both workflows that publish wait for each other. Without "queue: max",
+# a waiting run is cancelled when a newer one starts to wait.
+concurrency:
+  group: multifile-publish
+  queue: max
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-publish:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/multifile-verify-and-publish.yml
+    with:
+      commit: ${{ github.sha }}
+      update-main: false
+      fail-step: ${{ inputs.fail-step || 'none' }}
+    secrets:
+      MULTIFILE_CORE_KEY: ${{ secrets.MULTIFILE_CORE_KEY }}

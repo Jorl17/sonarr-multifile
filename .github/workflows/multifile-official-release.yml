@@ -1,0 +1,93 @@
+name: Official release
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+    inputs:
+      approve-release:
+        description: The version to approve, when a run has stopped because a release needs approval
+        type: string
+        default: ''
+      fail-step:
+        description: Make this step fail on purpose, to check that nothing is published
+        type: choice
+        default: none
+        options: [none, find-release, merge, approval, find-unpublished, script-test, shared-code, unit-tests, build-image, smoke-test, return-test, publish]
+
+# Runs of both workflows that publish wait for each other. Without "queue: max",
+# a waiting run is cancelled when a newer one starts to wait.
+concurrency:
+  group: multifile-publish
+  queue: max
+
+permissions:
+  contents: read
+
+env:
+  FAIL_STEP: ${{ inputs.fail-step || 'none' }}
+  # The last merge we tested. It is overwritten in every run with a new release.
+  UPDATE_BRANCH: official-update
+
+jobs:
+  merge:
+    name: Merge
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: read
+    outputs:
+      commit: ${{ steps.push.outputs.commit || steps.unpublished.outputs.commit }}
+      update-main: ${{ steps.push.outputs.commit != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Main can have a newer commit than the one that started this run.
+          ref: main
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: docker/multifile/run-step.sh find-release docker/multifile/find-official-release.sh
+      - if: steps.find.outputs.tag != ''
+        env:
+          TAG: ${{ steps.find.outputs.tag }}
+          BASE_IMAGE: ${{ steps.find.outputs.base-image }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          docker/multifile/run-step.sh merge docker/multifile/merge-official-release.sh "$TAG" "$BASE_IMAGE"
+      - id: push
+        if: steps.find.outputs.tag != ''
+        run: |
+          git push --force origin "HEAD:refs/heads/$UPDATE_BRANCH"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - if: steps.find.outputs.tag != ''
+        env:
+          APPROVED_RELEASE: ${{ inputs.approve-release }}
+        run: docker/multifile/run-step.sh approval docker/multifile/approve-release.sh
+      # Without a new release, we check that the last commit of main was
+      # published, because a run can be cancelled before its end.
+      - name: Sign in to the registry
+        if: steps.find.outputs.tag == ''
+        env:
+          TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+      - id: unpublished
+        if: steps.find.outputs.tag == ''
+        run: docker/multifile/run-step.sh find-unpublished docker/multifile/find-unpublished-commit.sh
+
+  verify-and-publish:
+    needs: merge
+    if: needs.merge.outputs.commit != ''
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/multifile-verify-and-publish.yml
+    with:
+      commit: ${{ needs.merge.outputs.commit }}
+      update-main: ${{ needs.merge.outputs.update-main == 'true' }}
+      fail-step: ${{ inputs.fail-step || 'none' }}
+    secrets:
+      MULTIFILE_CORE_KEY: ${{ secrets.MULTIFILE_CORE_KEY }}

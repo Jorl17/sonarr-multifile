@@ -1,85 +1,58 @@
-# <img width="24px" src="./Logo/256.png" alt="Sonarr"></img> Sonarr
+# sonarr-multifile
 
-[![Translated](https://translate.servarr.com/widget/servarr/sonarr/svg-badge.svg)](https://translate.servarr.com/engage/servarr/)
-[![Backers on Open Collective](https://opencollective.com/Sonarr/backers/badge.svg)](#backers)
-[![Sponsors on Open Collective](https://opencollective.com/Sonarr/sponsors/badge.svg)](#sponsors)
-[![Mega Sponsors on Open Collective](https://opencollective.com/Sonarr/megasponsors/badge.svg)](#mega-sponsors)
+A modified version of [Sonarr](https://github.com/Sonarr/Sonarr) that can keep several video files of one episode, for example a 4K file and a 1080p file. The first changes were made in December 2026 to Sonarr 4.0.20.3014. The official version that the source is based on is `OFFICIAL_VERSION` in [docker/multifile/settings.env](docker/multifile/settings.env).
 
-Sonarr is a PVR for Usenet and BitTorrent users. It can monitor multiple RSS feeds for new episodes of your favorite shows and will grab, sort and rename them. It can also be configured to automatically upgrade the quality of files already downloaded when a better quality format becomes available.
+**This is not an official version of Sonarr.** Do not report problems with it to the official project. Report them in this repository. Before you report a problem of Sonarr itself to the official project, check that it also occurs in the official version.
 
-## Getting Started
+## What is different
 
-- [Download/Installation](https://sonarr.tv/#downloads-v3)
-- [FAQ](https://wiki.servarr.com/sonarr/faq)
-- [Wiki](https://wiki.servarr.com/Sonarr)
-- [v4 Beta API Documentation](https://sonarr.tv/docs/api)
-- [Donate](https://sonarr.tv/donate)
+- **Copies.** A copy is a range of resolutions with a name. A new database has the copies "4K" and "1080p and lower". You can add, change and remove copies in Settings → Copies. Every known resolution belongs to one copy, so with this list a DVD belongs to "1080p and lower".
+- **Several files of one episode.** An automatic download never adds another file next to an existing one. Pick a release in the interactive search, or use a manual import, to add one. The page Series → Versions contains every episode that has more than one file. A file can contain several episodes.
+- **Keep.** A kept file is never replaced by an import. Every file is kept that was in the library before this version was installed, or that somebody put into the folder. You can turn Keep on or off for each file.
+- **Replacement inside one copy.** A new file is compared only with the file in the same copy that is not kept. We refuse an automatic import when the resolution is unknown.
+- **Recycle bin.** Without a recycle bin, no file is replaced. Set one in Settings → Media Management.
+- **Upgrades for each copy.** In a quality profile, you can turn upgrades on or off and set the stop quality for each copy.
+- **Removal of imported downloads.** This is off by default. In Settings → Download Clients, you can have finished downloads removed some days after the import or at a ratio.
+- **No built-in update.** We also do not send usage data or error reports to the official servers, and we do not request their notices.
 
-## Support
+## Install
 
-Note: GitHub Issues are for Bugs and Feature Requests Only
+Build the image as described below. The base image is the LinuxServer.io image of the same Sonarr version, so the ports, variables and volumes are the same. The data folder is checked at each start. Read [docker/multifile/README.md](docker/multifile/README.md) before you use the settings of an official installation.
 
-- [Forums](https://forums.sonarr.tv/)
-- [Discord](https://discord.gg/M6BvZn5)
-- [GitHub - Bugs and Feature Requests Only](https://github.com/Sonarr/Sonarr/issues)
-- [IRC](https://web.libera.chat/?channels=#sonarr)
-- [Reddit](https://www.reddit.com/r/sonarr)
-- [Wiki](https://wiki.servarr.com/sonarr)
+Never run this version and the official version at the same time with the same library.
 
-## Features
+## Build
 
-### Current Features
+The source is in this repository and in the submodule `src/Multifile.Shared`, which contains the files of multifile-core. The other multifile application uses the same submodule.
 
-- Support for major platforms: Windows, Linux, macOS, Raspberry Pi, etc.
-- Automatically detects new episodes
-- Can scan your existing library and download any missing episodes
-- Can watch for better quality of the episodes you already have and do an automatic upgrade. _eg. from DVD to Blu-Ray_
-- Automatic failed download handling will try another release if one fails
-- Manual search so you can pick any release or to see why a release was not downloaded automatically
-- Fully configurable episode renaming
-- Full integration with SABnzbd and NZBGet
-- Full integration with Kodi, Plex (notification, library update, metadata)
-- Full support for specials and multi-episode releases
-- And a beautiful UI
+```bash
+git submodule update --init
+docker/multifile/build-image.sh sonarr-multifile:local
+```
 
-## Contributing
+You need Git, Docker with buildx, and jq for the tests of the image. The image is for linux/amd64. The commit of the official version and the base image are also in `settings.env`.
 
-### Development
+## Test
 
-This project exists thanks to all the people who contribute. [Contribute](CONTRIBUTING.md).
+```bash
+docker/multifile/unit-tests.sh
+docker/multifile/smoke-test.sh sonarr-multifile:local
+docker/multifile/return-test.sh sonarr-multifile:local
+```
 
-<a href="https://github.com/Sonarr/Sonarr/graphs/contributors"><img src="https://opencollective.com/Sonarr/contributors.svg?width=890&button=false" /></a>
+In the first script we run the official unit tests and our own tests. With the second one we check the image and its data folder, and with the third one the way to the official version and back. More about the tests is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-### Supporters
+## Go back to the official version
 
-This project would not be possible without the support of our users and software providers.
-[**Become a sponsor or backer**](https://opencollective.com/sonarr) to help us out!
+We do not change the official tables. Our data is in additional tables, so the official version in `OFFICIAL_VERSION` can open the database. When a newer official version has changed the database, this version cannot open it any more. Keep does not exist there, and an extra file is not listed.
 
-#### Mega Sponsors
+1. Open System → Status and choose "Prepare for the Official Version". This turns off upgrades in every quality profile and the preference for propers and repacks. The button works only with a recycle bin and without an unfinished import. The result contains a list of the extra files.
+2. Stop the container, and make a copy of its data folder.
+3. Move the extra files out of the library. Otherwise the official version can use one of them as the file of the episode.
+4. Start the official version with the data folder.
 
-[![Sponsors](https://opencollective.com/sonarr/tiers/mega-sponsor.svg?width=890)](https://opencollective.com/sonarr/contribute/mega-sponsor-21443/checkout)
+To use this version again, stop the official version, start this one with the same data folder, move the extra files back and scan the library.
 
-#### Sponsors
+## Licence
 
-[![Flexible Sponsors](https://opencollective.com/sonarr/sponsors.svg?width=890)](https://opencollective.com/sonarr/contribute/sponsor-21457/checkout)
-
-#### Backers
-
-[![Backers](https://opencollective.com/sonarr/backers.svg?width=890)](https://opencollective.com/sonarr/contribute/backer-21442/checkout)
-
-#### JetBrains
-
-Thank you to [<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/jetbrains.png" alt="JetBrains" width="96">](http://www.jetbrains.com/) for providing us with free licenses to their great tools
-
-[<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/TeamCity.png" alt="TeamCity" width="64">](http://www.jetbrains.com/teamcity/)
-
-[<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/ReSharper.png" alt="ReSharper" width="64">](http://www.jetbrains.com/resharper/)
-
-[<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/dotTrace.png" alt="dotTrace" width="64">](http://www.jetbrains.com/dottrace/)
-
-[<img src="https://resources.jetbrains.com/storage/products/company/brand/logos/Rider.png" alt="Rider" width="64">](http://www.jetbrains.com/rider/)
-
-### Licenses
-
-- [GNU GPL v3](http://www.gnu.org/licenses/gpl.html)
-- Copyright 2010-2024
+[GNU General Public License, version 3](LICENSE.md), as for Sonarr. The copyright notice of Sonarr is in [COPYRIGHT.md](COPYRIGHT.md). The files in `src/Multifile.Shared` have the same licence.

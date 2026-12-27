@@ -1,0 +1,94 @@
+name: Verify and publish
+
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: The commit to test and publish
+        required: true
+        type: string
+      update-main:
+        description: Move main to this commit after all tests
+        required: true
+        type: boolean
+      fail-step:
+        description: The step that fails on purpose
+        required: true
+        type: string
+    secrets:
+      MULTIFILE_CORE_KEY:
+        description: A deploy key that can read multifile-core, only needed while that repository is private
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  FAIL_STEP: ${{ inputs.fail-step }}
+  IMAGE: multifile-build:candidate
+
+jobs:
+  unit-tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - env:
+          SHARED_CODE_KEY: ${{ secrets.MULTIFILE_CORE_KEY }}
+        run: docker/multifile/run-step.sh shared-code docker/multifile/fetch-shared-code.sh
+      - run: docker/multifile/run-step.sh script-test docker/multifile/script-test.sh
+      - run: docker/multifile/run-step.sh unit-tests docker/multifile/unit-tests.sh
+
+  image:
+    name: Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - env:
+          SHARED_CODE_KEY: ${{ secrets.MULTIFILE_CORE_KEY }}
+        run: docker/multifile/run-step.sh shared-code docker/multifile/fetch-shared-code.sh
+      - run: docker/multifile/run-step.sh build-image docker/multifile/build-image.sh "$IMAGE"
+      - run: docker/multifile/run-step.sh smoke-test docker/multifile/smoke-test.sh "$IMAGE"
+      - run: docker/multifile/run-step.sh return-test docker/multifile/return-test.sh "$IMAGE"
+      - run: docker save "$IMAGE" | gzip > image.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: image.tar.gz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: [unit-tests, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          # publish.sh compares main with the parent of this commit.
+          fetch-depth: 2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+      - run: gunzip --stdout image.tar.gz | docker load
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+      - env:
+          UPDATE_MAIN: ${{ inputs.update-main }}
+        run: docker/multifile/run-step.sh publish docker/multifile/publish.sh "$IMAGE" "$UPDATE_MAIN"

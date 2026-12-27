@@ -1,0 +1,14 @@
+**/.git
+.github
+**/node_modules
+**/bin/Debug
+**/obj
+_output
+_tests
+_artifacts
+_temp
+# A change of a script does not have to compile the application again.
+docker/multifile/*
+!docker/multifile/settings.env
+!docker/multifile/start.sh
+!docker/multifile/install-test-tools.sh
