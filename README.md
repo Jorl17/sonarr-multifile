@@ -10,6 +10,7 @@ A modified version of [Sonarr](https://github.com/Sonarr/Sonarr) that can keep s
 - **Several files of one episode.** An automatic download never adds another file next to an existing one. Pick a release in the interactive search, or use a manual import, to add one. The page Series → Versions contains every episode that has more than one file. A file can contain several episodes.
 - **Keep.** A kept file is never replaced by an import. Every file is kept that was in the library before this version was installed, or that somebody put into the folder. You can turn Keep on or off for each file.
 - **Replacement inside one copy.** A new file is compared only with the file in the same copy that is not kept. We refuse an automatic import when the resolution is unknown.
+- **Interrupted work.** We record each step of an import, a replacement or a folder move. After a crash, we finish or undo it at the next start, and System → Status shows what needs attention.
 - **Recycle bin.** Without a recycle bin, no file is replaced. Set one in Settings → Media Management.
 - **Upgrades for each copy.** In a quality profile, you can turn upgrades on or off and set the stop quality for each copy.
 - **Removal of imported downloads.** This is off by default. In Settings → Download Clients, you can have finished downloads removed some days after the import or at a ratio.
@@ -17,9 +18,30 @@ A modified version of [Sonarr](https://github.com/Sonarr/Sonarr) that can keep s
 
 ## Install
 
-Build the image as described below. The base image is the LinuxServer.io image of the same Sonarr version, so the ports, variables and volumes are the same. The data folder is checked at each start. Read [docker/multifile/README.md](docker/multifile/README.md) before you use the settings of an official installation.
+The image is `ghcr.io/jorl17/sonarr-multifile:latest`, for linux/amd64. It is based on the LinuxServer.io image of the same Sonarr version, so the ports, variables and volumes are the same.
+
+```bash
+docker run -d --name sonarr-multifile --restart unless-stopped \
+  -e PUID=1000 -e PGID=1000 -e TZ=Etc/UTC \
+  -p 8989:8989 \
+  -v /path/to/config:/config \
+  -v /path/to/media:/media \
+  ghcr.io/jorl17/sonarr-multifile:latest
+```
+
+Use an empty folder for `/config`, or a marked copy of the data folder of the official version. We check the folder at each start, and the container stops when it is a different one. Read [docker/multifile/README.md](docker/multifile/README.md) before you use the settings of an official installation.
 
 Never run this version and the official version at the same time with the same library.
+
+## Updates
+
+Every week we look for a new official release and add its changes to this version. We publish the image only when all tests pass. A person must first approve a release that changes the database, or a function that deletes, moves or overwrites files.
+
+- `latest` is the newest image.
+- `4.0.20.3014` is the newest image with that official version.
+- A tag with a date, such as `4.0.20.3014-202612271917`, always stays the same image. Use one when you do not want automatic updates.
+
+Make a copy of the data folder before an update that changes the database, because older images cannot open the database afterwards.
 
 ## Build
 
