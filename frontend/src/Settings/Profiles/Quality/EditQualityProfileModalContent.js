@@ -14,6 +14,8 @@ import ModalContent from 'Components/Modal/ModalContent';
 import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
 import { inputTypes, kinds, sizes } from 'Helpers/Props';
+import multifileText from 'Multifile/multifileText';
+import ProfileCopiesFields from 'Multifile/ProfileCopiesFields';
 import dimensions from 'Styles/Variables/dimensions';
 import translate from 'Utilities/String/translate';
 import QualityProfileFormatItems from './QualityProfileFormatItems';
@@ -205,11 +207,18 @@ class EditQualityProfileModalContent extends Component {
                                 name="cutoff"
                                 {...cutoff}
                                 values={qualities}
-                                helpText={translate('UpgradeUntilEpisodeHelpText')}
+                                helpText={multifileText('UpgradeUntilHelpText')}
                                 onChange={onCutoffChange}
                               />
                             </FormGroup>
                         }
+
+                        <ProfileCopiesFields
+                          qualityProfileId={id?.value}
+                          upgradeAllowed={upgradeAllowed.value}
+                          cutoff={cutoff.value}
+                          items={items.value}
+                        />
 
                         {
                           formatItems.value.length > 0 &&

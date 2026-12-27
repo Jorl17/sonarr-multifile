@@ -17,6 +17,7 @@ import EpisodeFileLanguages from 'EpisodeFile/EpisodeFileLanguages';
 import MediaInfo from 'EpisodeFile/MediaInfo';
 import * as mediaInfoTypes from 'EpisodeFile/mediaInfoTypes';
 import { icons, kinds, tooltipPositions } from 'Helpers/Props';
+import { EpisodeWithCopies } from 'Multifile/EpisodeCopiesSign';
 import formatBytes from 'Utilities/Number/formatBytes';
 import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import formatRuntime from 'Utilities/Number/formatRuntime';
@@ -143,14 +144,16 @@ class EpisodeRow extends Component {
                   key={name}
                   className={styles.title}
                 >
-                  <EpisodeTitleLink
-                    episodeId={id}
-                    seriesId={seriesId}
-                    episodeTitle={title}
-                    episodeEntity="episodes"
-                    finaleType={finaleType}
-                    showOpenSeriesButton={false}
-                  />
+                  <EpisodeWithCopies episodeId={id}>
+                    <EpisodeTitleLink
+                      episodeId={id}
+                      seriesId={seriesId}
+                      episodeTitle={title}
+                      episodeEntity="episodes"
+                      finaleType={finaleType}
+                      showOpenSeriesButton={false}
+                    />
+                  </EpisodeWithCopies>
                 </TableRowCell>
               );
             }

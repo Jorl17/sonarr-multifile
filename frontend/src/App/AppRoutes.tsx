@@ -8,6 +8,8 @@ import ImportSeries from 'AddSeries/ImportSeries/ImportSeries';
 import CalendarPage from 'Calendar/CalendarPage';
 import NotFound from 'Components/NotFound';
 import Switch from 'Components/Router/Switch';
+import CopySettings from 'Multifile/CopySettings';
+import VersionsPage from 'Multifile/VersionsPage';
 import SeriesDetailsPageConnector from 'Series/Details/SeriesDetailsPageConnector';
 import SeriesIndex from 'Series/Index/SeriesIndex';
 import CustomFormatSettingsPage from 'Settings/CustomFormats/CustomFormatSettingsPage';
@@ -68,6 +70,8 @@ function AppRoutes() {
 
       <Route path="/series/:titleSlug" component={SeriesDetailsPageConnector} />
 
+      <Route path="/versions" component={VersionsPage} />
+
       {/*
         Calendar
       */}
@@ -104,6 +108,8 @@ function AppRoutes() {
       />
 
       <Route path="/settings/profiles" component={Profiles} />
+
+      <Route path="/settings/copies" component={CopySettings} />
 
       <Route path="/settings/quality" component={QualityConnector} />
 

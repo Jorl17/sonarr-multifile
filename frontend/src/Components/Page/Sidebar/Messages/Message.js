@@ -17,6 +17,8 @@ function getIconName(name) {
       return icons.SEARCH;
     case 'Housekeeping':
       return icons.HOUSEKEEPING;
+    case 'Multifile':
+      return icons.DANGER;
     case 'RefreshSeries':
       return icons.REFRESH;
     case 'RssSync':

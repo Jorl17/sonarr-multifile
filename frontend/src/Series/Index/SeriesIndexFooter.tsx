@@ -6,6 +6,7 @@ import { ColorImpairedConsumer } from 'App/ColorImpairedContext';
 import SeriesAppState from 'App/State/SeriesAppState';
 import DescriptionList from 'Components/DescriptionList/DescriptionList';
 import DescriptionListItem from 'Components/DescriptionList/DescriptionListItem';
+import { useLibraryExtraSize } from 'Multifile/useMultifile';
 import createClientSideCollectionSelector from 'Store/Selectors/createClientSideCollectionSelector';
 import createDeepEqualSelector from 'Store/Selectors/createDeepEqualSelector';
 import formatBytes from 'Utilities/Number/formatBytes';
@@ -17,9 +18,10 @@ function createUnoptimizedSelector() {
     createClientSideCollectionSelector('series', 'seriesIndex'),
     (series: SeriesAppState) => {
       return series.items.map((s) => {
-        const { monitored, status, statistics } = s;
+        const { id, monitored, status, statistics } = s;
 
         return {
+          id,
           monitored,
           status,
           statistics,
@@ -44,7 +46,7 @@ export default function SeriesIndexFooter() {
   let ended = 0;
   let continuing = 0;
   let monitored = 0;
-  let totalFileSize = 0;
+  let totalFileSize = useLibraryExtraSize(series);
 
   series.forEach((s) => {
     const {

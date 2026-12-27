@@ -4,6 +4,7 @@ import keyboardShortcuts, { shortcuts } from 'Components/keyboardShortcuts';
 import IconButton from 'Components/Link/IconButton';
 import Link from 'Components/Link/Link';
 import { icons } from 'Helpers/Props';
+import ModifiedBuildName from 'Multifile/ModifiedBuildName';
 import translate from 'Utilities/String/translate';
 import KeyboardShortcutsModal from './KeyboardShortcutsModal';
 import PageHeaderActionsMenu from './PageHeaderActionsMenu';
@@ -62,6 +63,8 @@ class PageHeader extends Component {
               alt="Sonarr Logo"
             />
           </Link>
+
+          <ModifiedBuildName />
         </div>
 
         <div className={styles.sidebarToggleContainer}>

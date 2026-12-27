@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'Components/Link/Link';
 import PageContent from 'Components/Page/PageContent';
 import PageContentBody from 'Components/Page/PageContentBody';
+import multifileText from 'Multifile/multifileText';
 import translate from 'Utilities/String/translate';
 import SettingsToolbarConnector from './SettingsToolbarConnector';
 import styles from './Settings.css';
@@ -34,6 +35,17 @@ function Settings() {
 
         <div className={styles.summary}>
           {translate('ProfilesSettingsSummary')}
+        </div>
+
+        <Link
+          className={styles.link}
+          to="/settings/copies"
+        >
+          {multifileText('Copies')}
+        </Link>
+
+        <div className={styles.summary}>
+          {multifileText('CopiesSummary')}
         </div>
 
         <Link

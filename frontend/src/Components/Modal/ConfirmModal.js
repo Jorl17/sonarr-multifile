@@ -21,6 +21,7 @@ function ConfirmModal(props) {
     cancelLabel,
     hideCancelButton,
     isSpinning,
+    isConfirmDisabled,
     onConfirm,
     onCancel,
     bindShortcut,
@@ -28,12 +29,12 @@ function ConfirmModal(props) {
   } = props;
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !isConfirmDisabled) {
       bindShortcut('enter', onConfirm);
 
       return () => unbindShortcut('enter', onConfirm);
     }
-  }, [bindShortcut, unbindShortcut, isOpen, onConfirm]);
+  }, [bindShortcut, unbindShortcut, isOpen, isConfirmDisabled, onConfirm]);
 
   return (
     <Modal
@@ -63,6 +64,7 @@ function ConfirmModal(props) {
             autoFocus={true}
             kind={kind}
             isSpinning={isSpinning}
+            isDisabled={isConfirmDisabled}
             onPress={onConfirm}
           >
             {confirmLabel}
@@ -84,6 +86,7 @@ ConfirmModal.propTypes = {
   cancelLabel: PropTypes.string,
   hideCancelButton: PropTypes.bool,
   isSpinning: PropTypes.bool.isRequired,
+  isConfirmDisabled: PropTypes.bool,
   onConfirm: PropTypes.func.isRequired,
   onCancel: PropTypes.func.isRequired,
   bindShortcut: PropTypes.func.isRequired,

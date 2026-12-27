@@ -5,6 +5,7 @@ import DescriptionList from 'Components/DescriptionList/DescriptionList';
 import DescriptionListItem from 'Components/DescriptionList/DescriptionListItem';
 import FieldSet from 'Components/FieldSet';
 import InlineMarkdown from 'Components/Markdown/InlineMarkdown';
+import ModifiedBuildItem from 'Multifile/ModifiedBuildItem';
 import { fetchStatus } from 'Store/Actions/systemActions';
 import titleCase from 'Utilities/String/titleCase';
 import translate from 'Utilities/String/translate';
@@ -39,6 +40,8 @@ function About() {
     <FieldSet legend={translate('About')}>
       <DescriptionList className={styles.descriptionList}>
         <DescriptionListItem title={translate('Version')} data={version} />
+
+        <ModifiedBuildItem />
 
         {packageVersion && (
           <DescriptionListItem

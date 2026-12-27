@@ -1,0 +1,41 @@
+.row {
+  display: flex;
+  margin-bottom: 10px;
+  max-width: 600px;
+}
+
+.sign {
+  flex: 0 0 120px;
+  line-height: 35px;
+}
+
+.name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.start {
+  flex: 0 0 110px;
+  margin-left: 10px;
+}
+
+.remove {
+  flex: 0 0 30px;
+  text-align: right;
+  line-height: 35px;
+}
+
+@media only screen and (max-width: $breakpointSmall) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .sign {
+    flex-basis: calc(100% - 30px);
+  }
+
+  .name,
+  .start {
+    order: 1;
+  }
+}

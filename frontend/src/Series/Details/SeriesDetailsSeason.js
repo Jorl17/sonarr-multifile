@@ -16,12 +16,12 @@ import TableBody from 'Components/Table/TableBody';
 import Popover from 'Components/Tooltip/Popover';
 import { align, icons, sortDirections, tooltipPositions } from 'Helpers/Props';
 import InteractiveImportModal from 'InteractiveImport/InteractiveImportModal';
+import TotalSize from 'Multifile/TotalSize';
 import OrganizePreviewModalConnector from 'Organize/OrganizePreviewModalConnector';
 import SeriesHistoryModal from 'Series/History/SeriesHistoryModal';
 import SeasonInteractiveSearchModal from 'Series/Search/SeasonInteractiveSearchModal';
 import isAfter from 'Utilities/Date/isAfter';
 import isBefore from 'Utilities/Date/isBefore';
-import formatBytes from 'Utilities/Number/formatBytes';
 import translate from 'Utilities/String/translate';
 import getToggledRange from 'Utilities/Table/getToggledRange';
 import EpisodeRowConnector from './EpisodeRowConnector';
@@ -268,6 +268,8 @@ class SeriesDetailsSeason extends Component {
                     totalEpisodeCount={totalEpisodeCount}
                     monitoredEpisodeCount={monitoredEpisodeCount}
                     episodeFileCount={episodeFileCount}
+                    seriesId={seriesId}
+                    seasonNumber={seasonNumber}
                     sizeOnDisk={sizeOnDisk}
                   />
                 </div>
@@ -278,7 +280,11 @@ class SeriesDetailsSeason extends Component {
             {
               sizeOnDisk ?
                 <div className={styles.sizeOnDisk}>
-                  {formatBytes(sizeOnDisk)}
+                  <TotalSize
+                    seriesId={seriesId}
+                    seasonNumber={seasonNumber}
+                    officialSize={sizeOnDisk}
+                  />
                 </div> :
                 null
             }

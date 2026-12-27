@@ -1,0 +1,29 @@
+.sign {
+  composes: label from '~Components/Label.css';
+
+  overflow: hidden;
+  min-width: 26px;
+  max-width: 110px;
+  vertical-align: middle;
+  text-overflow: ellipsis;
+}
+
+.first {
+  border-color: #7a43b6;
+  background-color: #7a43b6;
+}
+
+.second {
+  border-color: #2b6cb0;
+  background-color: #2b6cb0;
+}
+
+.third {
+  border-color: #0f766e;
+  background-color: #0f766e;
+}
+
+.fourth {
+  border-color: #a8326e;
+  background-color: #a8326e;
+}

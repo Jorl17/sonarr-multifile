@@ -12,6 +12,11 @@ import EpisodeQuality from 'Episode/EpisodeQuality';
 import { EpisodeFile } from 'EpisodeFile/EpisodeFile';
 import useModalOpenState from 'Helpers/Hooks/useModalOpenState';
 import { icons, kinds, tooltipPositions } from 'Helpers/Props';
+import DeleteVersionButton from 'Multifile/DeleteVersionButton';
+import EditCopyButton from 'Multifile/EditCopyButton';
+import FileName from 'Multifile/FileName';
+import Version from 'Multifile/Version';
+import VersionCell, { isVersionColumn } from 'Multifile/VersionCell';
 import formatBytes from 'Utilities/Number/formatBytes';
 import formatCustomFormatScore from 'Utilities/Number/formatCustomFormatScore';
 import translate from 'Utilities/String/translate';
@@ -28,8 +33,9 @@ interface EpisodeFileRowProps
     | 'customFormats'
     | 'customFormatScore'
     | 'qualityCutoffNotMet'
-    | 'mediaInfo'
   > {
+  mediaInfo?: EpisodeFile['mediaInfo'];
+  version?: Version;
   columns: Column[];
   onDeleteEpisodeFile(): void;
 }
@@ -44,6 +50,7 @@ function EpisodeFileRow(props: EpisodeFileRowProps) {
     customFormatScore,
     qualityCutoffNotMet,
     mediaInfo,
+    version,
     columns,
     onDeleteEpisodeFile,
   } = props;
@@ -67,12 +74,24 @@ function EpisodeFileRow(props: EpisodeFileRowProps) {
           return null;
         }
 
+        if (isVersionColumn(name)) {
+          return <VersionCell key={name} name={name} version={version} />;
+        }
+
         if (name === 'path') {
-          return <TableRowCell key={name}>{path}</TableRowCell>;
+          return (
+            <TableRowCell key={name}>
+              <FileName name={path} />
+            </TableRowCell>
+          );
         }
 
         if (name === 'size') {
-          return <TableRowCell key={name}>{formatBytes(size)}</TableRowCell>;
+          return (
+            <TableRowCell key={name} className={styles.size}>
+              {formatBytes(size)}
+            </TableRowCell>
+          );
         }
 
         if (name === 'languages') {
@@ -113,6 +132,8 @@ function EpisodeFileRow(props: EpisodeFileRowProps) {
         if (name === 'actions') {
           return (
             <TableRowCell key={name} className={styles.actions}>
+              {version ? <EditCopyButton version={version} /> : null}
+
               {mediaInfo ? (
                 <Popover
                   anchor={<Icon name={icons.MEDIA_INFO} />}
@@ -122,11 +143,15 @@ function EpisodeFileRow(props: EpisodeFileRowProps) {
                 />
               ) : null}
 
-              <IconButton
-                title={translate('DeleteEpisodeFromDisk')}
-                name={icons.REMOVE}
-                onPress={setRemoveEpisodeFileModalOpen}
-              />
+              {version ? (
+                <DeleteVersionButton version={version} />
+              ) : (
+                <IconButton
+                  title={translate('DeleteEpisodeFromDisk')}
+                  name={icons.REMOVE}
+                  onPress={setRemoveEpisodeFileModalOpen}
+                />
+              )}
             </TableRowCell>
           );
         }

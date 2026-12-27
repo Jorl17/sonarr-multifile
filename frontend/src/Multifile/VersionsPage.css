@@ -1,0 +1,29 @@
+.name {
+  composes: cell from '~Components/Table/Cells/TableRowCell.css';
+
+  min-width: 200px;
+  overflow-wrap: anywhere;
+}
+
+.title,
+.resolution,
+.size {
+  composes: cell from '~Components/Table/Cells/TableRowCell.css';
+
+  white-space: nowrap;
+}
+
+.actions {
+  composes: cell from '~Components/Table/Cells/TableRowCell.css';
+
+  width: 75px;
+  white-space: nowrap;
+}
+
+.continued {
+  composes: row from '~Components/Table/TableRow.css';
+
+  & > td {
+    border-top-color: transparent;
+  }
+}

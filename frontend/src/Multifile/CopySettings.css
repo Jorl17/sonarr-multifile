@@ -1,0 +1,5 @@
+.add {
+  composes: button from '~Components/Link/Button.css';
+
+  min-width: 35px;
+}

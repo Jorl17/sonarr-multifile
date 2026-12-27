@@ -1,7 +1,7 @@
 import React from 'react';
 import DescriptionList from 'Components/DescriptionList/DescriptionList';
 import DescriptionListItem from 'Components/DescriptionList/DescriptionListItem';
-import formatBytes from 'Utilities/Number/formatBytes';
+import TotalSize from 'Multifile/TotalSize';
 import translate from 'Utilities/String/translate';
 import styles from './SeasonInfo.css';
 
@@ -9,6 +9,8 @@ interface SeasonInfoProps {
   totalEpisodeCount: number;
   monitoredEpisodeCount: number;
   episodeFileCount: number;
+  seriesId: number;
+  seasonNumber: number;
   sizeOnDisk: number;
 }
 
@@ -16,6 +18,8 @@ function SeasonInfo({
   totalEpisodeCount,
   monitoredEpisodeCount,
   episodeFileCount,
+  seriesId,
+  seasonNumber,
   sizeOnDisk,
 }: SeasonInfoProps) {
   return (
@@ -45,7 +49,13 @@ function SeasonInfo({
         titleClassName={styles.title}
         descriptionClassName={styles.description}
         title={translate('SizeOnDisk')}
-        data={formatBytes(sizeOnDisk)}
+        data={
+          <TotalSize
+            seriesId={seriesId}
+            seasonNumber={seasonNumber}
+            officialSize={sizeOnDisk}
+          />
+        }
       />
     </DescriptionList>
   );

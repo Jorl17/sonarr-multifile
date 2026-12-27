@@ -2,6 +2,7 @@
   composes: cell from '~Components/Table/Cells/TableRowCell.css';
 
   width: 100px;
+  white-space: nowrap;
 }
 
 .languages,
@@ -26,5 +27,7 @@
 .actions {
   composes: cell from '~Components/Table/Cells/TableRowCell.css';
 
-  width: 55px;
+  width: 85px;
+  text-align: right;
+  white-space: nowrap;
 }

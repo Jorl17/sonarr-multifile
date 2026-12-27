@@ -14,6 +14,8 @@ import VirtualTableSelectCell from 'Components/Table/Cells/VirtualTableSelectCel
 import Column from 'Components/Table/Column';
 import TagListConnector from 'Components/TagListConnector';
 import { icons } from 'Helpers/Props';
+import { SeriesCopiesSign } from 'Multifile/EpisodeCopiesSign';
+import { useTotalSize } from 'Multifile/useMultifile';
 import DeleteSeriesModal from 'Series/Delete/DeleteSeriesModal';
 import EditSeriesModal from 'Series/Edit/EditSeriesModal';
 import createSeriesIndexItemSelector from 'Series/Index/createSeriesIndexItemSelector';
@@ -83,9 +85,10 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
     episodeCount = 0,
     episodeFileCount = 0,
     totalEpisodeCount = 0,
-    sizeOnDisk = 0,
     releaseGroups = [],
   } = statistics;
+
+  const sizeOnDisk = useTotalSize(seriesId, statistics.sizeOnDisk ?? 0);
 
   const dispatch = useDispatch();
   const [hasBannerError, setHasBannerError] = useState(false);
@@ -213,6 +216,8 @@ function SeriesIndexRow(props: SeriesIndexRowProps) {
               ) : (
                 <SeriesTitleLink titleSlug={titleSlug} title={title} />
               )}
+
+              {showBanners ? null : <SeriesCopiesSign seriesId={seriesId} />}
             </VirtualTableRowCell>
           );
         }

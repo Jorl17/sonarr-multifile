@@ -1,0 +1,29 @@
+.icon {
+  composes: cell from '~Components/Table/Cells/TableRowCell.css';
+
+  width: 20px;
+}
+
+.message {
+  composes: cell from '~Components/Table/Cells/TableRowCell.css';
+
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  composes: cell from '~Components/Table/Cells/TableRowCell.css';
+
+  width: 50px;
+}
+
+.noIssues {
+  margin-bottom: 10px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  gap: 10px;
+}

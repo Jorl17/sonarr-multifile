@@ -8,6 +8,8 @@ import Link from 'Components/Link/Link';
 import SpinnerIconButton from 'Components/Link/SpinnerIconButton';
 import TagListConnector from 'Components/TagListConnector';
 import { icons } from 'Helpers/Props';
+import { SeriesCopiesSign } from 'Multifile/EpisodeCopiesSign';
+import { useTotalSize } from 'Multifile/useMultifile';
 import DeleteSeriesModal from 'Series/Delete/DeleteSeriesModal';
 import EditSeriesModal from 'Series/Edit/EditSeriesModal';
 import SeriesIndexProgressBar from 'Series/Index/ProgressBar/SeriesIndexProgressBar';
@@ -81,8 +83,9 @@ function SeriesIndexOverview(props: SeriesIndexOverviewProps) {
     episodeCount = 0,
     episodeFileCount = 0,
     totalEpisodeCount = 0,
-    sizeOnDisk = 0,
   } = statistics;
+
+  const sizeOnDisk = useTotalSize(seriesId, statistics.sizeOnDisk ?? 0);
 
   const dispatch = useDispatch();
   const [isEditSeriesModalOpen, setIsEditSeriesModalOpen] = useState(false);
@@ -160,6 +163,8 @@ function SeriesIndexOverview(props: SeriesIndexOverviewProps) {
                 title={translate('Deleted')}
               />
             ) : null}
+
+            <SeriesCopiesSign seriesId={seriesId} isOnPoster={true} />
 
             <Link className={styles.link} style={elementStyle} to={link}>
               <SeriesPoster

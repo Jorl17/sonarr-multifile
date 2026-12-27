@@ -8,6 +8,7 @@ import OverlayScroller from 'Components/Scroller/OverlayScroller';
 import Scroller from 'Components/Scroller/Scroller';
 import { icons } from 'Helpers/Props';
 import locationShape from 'Helpers/Props/Shapes/locationShape';
+import multifileText from 'Multifile/multifileText';
 import dimensions from 'Styles/Variables/dimensions';
 import HealthStatus from 'System/Status/Health/HealthStatus';
 import translate from 'Utilities/String/translate';
@@ -32,6 +33,10 @@ const links = [
       {
         title: () => translate('LibraryImport'),
         to: '/add/import'
+      },
+      {
+        title: () => multifileText('Versions'),
+        to: '/versions'
       }
     ]
   },
@@ -91,6 +96,10 @@ const links = [
       {
         title: () => translate('Profiles'),
         to: '/settings/profiles'
+      },
+      {
+        title: () => multifileText('Copies'),
+        to: '/settings/copies'
       },
       {
         title: () => translate('Quality'),

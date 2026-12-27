@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
 import { useDispatch } from 'react-redux';
+import Alert from 'Components/Alert';
 import Icon from 'Components/Icon';
 import Label from 'Components/Label';
 import Column from 'Components/Table/Column';
@@ -9,6 +10,9 @@ import Episode from 'Episode/Episode';
 import useEpisode, { EpisodeEntities } from 'Episode/useEpisode';
 import useEpisodeFile from 'EpisodeFile/useEpisodeFile';
 import { icons, kinds, sizes } from 'Helpers/Props';
+import EpisodeVersionsTable from 'Multifile/EpisodeVersionsTable';
+import multifileText from 'Multifile/multifileText';
+import { useVersions } from 'Multifile/useMultifile';
 import Series from 'Series/Series';
 import useSeries from 'Series/useSeries';
 import QualityProfileNameConnector from 'Settings/Profiles/Quality/QualityProfileNameConnector';
@@ -99,6 +103,11 @@ function EpisodeSummary(props: EpisodeSummaryProps) {
     customFormatScore,
   } = useEpisodeFile(episodeFileId) || {};
 
+  const { data: versions, error: versionsError } = useVersions(
+    seriesId,
+    episodeId
+  );
+
   const handleDeleteEpisodeFile = useCallback(() => {
     dispatch(
       deleteEpisodeFile({
@@ -136,7 +145,20 @@ function EpisodeSummary(props: EpisodeSummaryProps) {
         {hasOverview ? overview : translate('NoEpisodeOverview')}
       </div>
 
-      {path ? (
+      {versionsError ? (
+        <Alert kind={kinds.DANGER}>{multifileText('VersionsLoadError')}</Alert>
+      ) : null}
+
+      {versions?.length ? (
+        <EpisodeVersionsTable
+          versions={versions}
+          officialColumns={COLUMNS}
+          qualityCutoffNotMet={!!qualityCutoffNotMet}
+          onDeleteEpisodeFile={handleDeleteEpisodeFile}
+        />
+      ) : null}
+
+      {!versions && path ? (
         <Table columns={COLUMNS}>
           <TableBody>
             <EpisodeFileRow

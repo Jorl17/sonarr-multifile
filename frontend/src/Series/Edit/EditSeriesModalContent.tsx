@@ -22,6 +22,7 @@ import {
   sizes,
   tooltipPositions,
 } from 'Helpers/Props';
+import ConflictAlert from 'Multifile/ConflictAlert';
 import MoveSeriesModal from 'Series/MoveSeries/MoveSeriesModal';
 import useSeries from 'Series/useSeries';
 import { saveSeries, setSeriesValue } from 'Store/Actions/seriesActions';
@@ -156,6 +157,8 @@ function EditSeriesModalContent({
       <ModalHeader>{translate('EditSeriesModalHeader', { title })}</ModalHeader>
 
       <ModalBody>
+        <ConflictAlert error={saveError} />
+
         <Form {...otherSettings}>
           <FormGroup size={sizes.MEDIUM}>
             <FormLabel>{translate('Monitored')}</FormLabel>

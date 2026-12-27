@@ -5,6 +5,7 @@ import PageContentBody from 'Components/Page/PageContentBody';
 import PageToolbarButton from 'Components/Page/Toolbar/PageToolbarButton';
 import PageToolbarSeparator from 'Components/Page/Toolbar/PageToolbarSeparator';
 import { icons } from 'Helpers/Props';
+import RemoveDownloadsOptions from 'Multifile/RemoveDownloadsOptions';
 import SettingsToolbarConnector from 'Settings/SettingsToolbarConnector';
 import translate from 'Utilities/String/translate';
 import DownloadClientsConnector from './DownloadClients/DownloadClientsConnector';
@@ -21,10 +22,13 @@ class DownloadClientSettings extends Component {
     super(props, context);
 
     this._saveCallback = null;
+    this._saveRemovalCallback = null;
 
     this.state = {
       isSaving: false,
       hasPendingChanges: false,
+      isSavingRemoval: false,
+      hasPendingRemovalChanges: false,
       isManageDownloadClientsOpen: false
     };
   }
@@ -40,6 +44,17 @@ class DownloadClientSettings extends Component {
     this.setState(payload);
   };
 
+  onRemovalMounted = (saveCallback) => {
+    this._saveRemovalCallback = saveCallback;
+  };
+
+  onRemovalStateChange = ({ isSaving, hasPendingChanges }) => {
+    this.setState({
+      isSavingRemoval: isSaving,
+      hasPendingRemovalChanges: hasPendingChanges
+    });
+  };
+
   onManageDownloadClientsPress = () => {
     this.setState({ isManageDownloadClientsOpen: true });
   };
@@ -49,8 +64,12 @@ class DownloadClientSettings extends Component {
   };
 
   onSavePress = () => {
-    if (this._saveCallback) {
+    if (this._saveCallback && this.state.hasPendingChanges) {
       this._saveCallback();
+    }
+
+    if (this._saveRemovalCallback && this.state.hasPendingRemovalChanges) {
+      this._saveRemovalCallback();
     }
   };
 
@@ -66,14 +85,16 @@ class DownloadClientSettings extends Component {
     const {
       isSaving,
       hasPendingChanges,
+      isSavingRemoval,
+      hasPendingRemovalChanges,
       isManageDownloadClientsOpen
     } = this.state;
 
     return (
       <PageContent title={translate('DownloadClientSettings')}>
         <SettingsToolbarConnector
-          isSaving={isSaving}
-          hasPendingChanges={hasPendingChanges}
+          isSaving={isSaving || isSavingRemoval}
+          hasPendingChanges={hasPendingChanges || hasPendingRemovalChanges}
           additionalButtons={
             <Fragment>
               <PageToolbarSeparator />
@@ -101,6 +122,11 @@ class DownloadClientSettings extends Component {
           <DownloadClientOptionsConnector
             onChildMounted={this.onChildMounted}
             onChildStateChange={this.onChildStateChange}
+          />
+
+          <RemoveDownloadsOptions
+            onMounted={this.onRemovalMounted}
+            onStateChange={this.onRemovalStateChange}
           />
 
           <RemotePathMappingsConnector />

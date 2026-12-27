@@ -1,0 +1,46 @@
+.effect {
+  margin-bottom: 20px;
+}
+
+.count {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: bold;
+}
+
+.icon {
+  margin-right: 8px;
+}
+
+.expand {
+  margin-left: 8px;
+}
+
+.file {
+  display: flex;
+  align-items: center;
+  padding: 5px 0;
+  border-top: 1px solid var(--borderColor);
+}
+
+.signs {
+  flex: 0 0 240px;
+  white-space: nowrap;
+}
+
+.names {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.path {
+  display: block;
+  font-size: $smallFontSize;
+  opacity: 0.6;
+}
+
+@media only screen and (max-width: $breakpointSmall) {
+  .file {
+    flex-wrap: wrap;
+  }
+}

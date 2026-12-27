@@ -57,6 +57,7 @@ export interface NotificationAppState
 
 export interface QualityProfilesAppState
   extends AppSectionState<QualityProfile>,
+    AppSectionSaveState,
     AppSectionItemSchemaState<QualityProfile> {}
 
 export interface ReleaseProfilesAppState

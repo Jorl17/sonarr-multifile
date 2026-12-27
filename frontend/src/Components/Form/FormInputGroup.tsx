@@ -135,6 +135,8 @@ interface FormInputGroupProps<T> {
   kind?: Kind;
   min?: number;
   max?: number;
+  step?: number;
+  isFloat?: boolean;
   unit?: string;
   buttons?: ReactNode | ReactNode[];
   helpText?: string;

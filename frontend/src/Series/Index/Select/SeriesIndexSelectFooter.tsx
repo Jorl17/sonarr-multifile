@@ -8,6 +8,7 @@ import SpinnerButton from 'Components/Link/SpinnerButton';
 import PageContentFooter from 'Components/Page/PageContentFooter';
 import usePrevious from 'Helpers/Hooks/usePrevious';
 import { kinds } from 'Helpers/Props';
+import ConflictAlert from 'Multifile/ConflictAlert';
 import { fetchRootFolders } from 'Store/Actions/rootFolderActions';
 import {
   saveSeriesEditor,
@@ -35,10 +36,11 @@ interface SavePayload {
 const seriesEditorSelector = createSelector(
   (state: AppState) => state.series,
   (series) => {
-    const { isSaving, isDeleting, deleteError } = series;
+    const { isSaving, saveError, isDeleting, deleteError } = series;
 
     return {
       isSaving,
+      saveError,
       isDeleting,
       deleteError,
     };
@@ -46,7 +48,7 @@ const seriesEditorSelector = createSelector(
 );
 
 function SeriesIndexSelectFooter() {
-  const { isSaving, isDeleting, deleteError } =
+  const { isSaving, saveError, isDeleting, deleteError } =
     useSelector(seriesEditorSelector);
 
   const isOrganizingSeries = useSelector(
@@ -62,6 +64,7 @@ function SeriesIndexSelectFooter() {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isSavingSeries, setIsSavingSeries] = useState(false);
   const [isSavingTags, setIsSavingTags] = useState(false);
+  const [hasSaved, setHasSaved] = useState(false);
   const [isSavingMonitoring, setIsSavingMonitoring] = useState(false);
   const previousIsDeleting = usePrevious(isDeleting);
 
@@ -85,6 +88,7 @@ function SeriesIndexSelectFooter() {
   const onSavePress = useCallback(
     (payload: SavePayload) => {
       setIsSavingSeries(true);
+      setHasSaved(true);
       setIsEditModalOpen(false);
 
       dispatch(
@@ -229,6 +233,8 @@ function SeriesIndexSelectFooter() {
           </SpinnerButton>
         </div>
       </div>
+
+      {hasSaved && !isSaving ? <ConflictAlert error={saveError} /> : null}
 
       <div className={styles.selected}>
         {translate('CountSeriesSelected', { count: selectedCount })}

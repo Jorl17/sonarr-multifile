@@ -1,5 +1,6 @@
 import type DownloadProtocol from 'DownloadClient/DownloadProtocol';
 import Language from 'Language/Language';
+import { ReleaseResult } from 'Multifile/Version';
 import { QualityModel } from 'Quality/Quality';
 import CustomFormat from 'typings/CustomFormat';
 
@@ -44,6 +45,7 @@ interface Release {
   episodeRequested: boolean;
   downloadAllowed: boolean;
   isDaily: boolean;
+  multifile?: ReleaseResult;
 
   isGrabbing?: boolean;
   isGrabbed?: boolean;
