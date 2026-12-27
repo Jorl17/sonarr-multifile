@@ -15,7 +15,7 @@ namespace NzbDrone.Core.Update
         List<UpdatePackage> GetRecentUpdates(string branch, Version currentVersion, Version previousVersion = null);
     }
 
-    public class UpdatePackageProvider : IUpdatePackageProvider
+    public class UpdatePackageProvider
     {
         private readonly IHttpClient _httpClient;
         private readonly IHttpRequestBuilderFactory _requestBuilder;
